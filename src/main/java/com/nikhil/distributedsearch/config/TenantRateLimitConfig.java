@@ -10,7 +10,7 @@ public class TenantRateLimitConfig {
 
     public static Bucket createBucket() {
         Bandwidth limit = Bandwidth.classic(
-                2,
+                10,
                 Refill.intervally(1, Duration.ofMinutes(1))
         );
         return Bucket.builder().addLimit(limit).build();
