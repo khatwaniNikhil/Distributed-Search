@@ -1,0 +1,105 @@
+package com.nikhil.distributedsearch.read.controller;
+
+import co.elastic.clients.elasticsearch.core.SearchResponse;
+import co.elastic.clients.elasticsearch.core.search.Hit;
+import com.nikhil.distributedsearch.common.dto.*;
+import com.nikhil.distributedsearch.common.model.Book;
+import com.nikhil.distributedsearch.read.exception.BookNotFoundException;
+import com.nikhil.distributedsearch.read.service.BookQueryService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * REST controller for book query/read operations.
+ * Handles all GET endpoints.
+ */
+@RestController
+@RequestMapping("/v1/books")
+public class BookQueryController {
+
+    private static final Logger log = LoggerFactory.getLogger(BookQueryController.class);
+    private final BookQueryService bookQueryService;
+
+    public BookQueryController(BookQueryService bookQueryService) {
+        this.bookQueryService = bookQueryService;
+    }
+
+    /**
+     * Get a book by ID
+     * Returns: JSON response with book data
+     */
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<BookResponse>> getBookById(@PathVariable String id) 
+            throws BookNotFoundException, IOException {
+        log.debug("GET request for book with id: {}", id);
+        
+        Book book = bookQueryService.getById(id)
+                .orElseThrow(() -> new BookNotFoundException("No book found with id: " + id));
+        
+        BookResponse bookResponse = BookResponse.fromBook(book);
+        ApiResponse<BookResponse> response = ApiResponse.success("Book retrieved successfully", bookResponse);
+        response.setCorrelationId(MDC.get("correlationId"));
+        
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Search books by query text
+     * Returns: JSON response with list of books and search metadata
+     */
+    @GetMapping("/search")
+    public ResponseEntity<ApiResponse<BookSearchResponse>> searchBooks(@RequestParam String q) {
+        log.debug("Search request with query: {}", q);
+        
+        List<Book> books = bookQueryService.searchBooks(q);
+        
+        List<BookResponse> bookResponses = books.stream()
+                .map(BookResponse::fromBook)
+                .collect(Collectors.toList());
+        
+        BookSearchResponse searchResponse = new BookSearchResponse(bookResponses, q);
+        
+        ApiResponse<BookSearchResponse> response = ApiResponse.success(
+            String.format("Found %d books matching query", bookResponses.size()),
+            searchResponse
+        );
+        response.setCorrelationId(MDC.get("correlationId"));
+        
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Fuzzy search books by approximate title
+     * Returns: JSON response with list of books and search metadata
+     */
+    @GetMapping("/fuzzysearch")
+    public ResponseEntity<ApiResponse<BookSearchResponse>> fuzzySearch(@RequestParam String approxTitle) 
+            throws IOException {
+        log.debug("Fuzzy search request with approxTitle: {}", approxTitle);
+        
+        SearchResponse<Book> searchResponse = bookQueryService.fuzzySearch(approxTitle);
+        List<Hit<Book>> hitList = searchResponse.hits().hits();
+        
+        List<BookResponse> bookResponses = hitList.stream()
+                .map(Hit::source)
+                .map(BookResponse::fromBook)
+                .collect(Collectors.toList());
+        
+        BookSearchResponse fuzzySearchResponse = new BookSearchResponse(bookResponses, approxTitle);
+        
+        ApiResponse<BookSearchResponse> response = ApiResponse.success(
+            String.format("Found %d books with fuzzy search", bookResponses.size()),
+            fuzzySearchResponse
+        );
+        response.setCorrelationId(MDC.get("correlationId"));
+        
+        return ResponseEntity.ok(response);
+    }
+}

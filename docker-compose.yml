@@ -1,3 +1,6 @@
+# Docker Compose for Elasticsearch Clusters Only
+# Run Spring Boot services via Maven for development environment
+
 services:
   es01:
     image: elasticsearch:8.11.3
@@ -10,7 +13,14 @@ services:
       - xpack.security.enabled=false
       - ES_JAVA_OPTS=-Xms512m -Xmx512m
     networks:
-      - cluster_one_net
+      - es_network
+    volumes:
+      - es01_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
   es02:
     image: elasticsearch:8.11.3
@@ -23,8 +33,19 @@ services:
       - xpack.security.enabled=false
       - ES_JAVA_OPTS=-Xms512m -Xmx512m
     networks:
-      - cluster_two_net
+      - es_network
+    volumes:
+      - es02_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
 networks:
-  cluster_one_net:
-  cluster_two_net:
+  es_network:
+    driver: bridge
+
+volumes:
+  es01_data:
+  es02_data:
