@@ -5,6 +5,8 @@ import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch.core.DeleteByQueryRequest;
 import com.nikhil.distributedsearch.model.Book;
 import com.nikhil.distributedsearch.service.ElasticsearchClientProvider;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
@@ -14,6 +16,7 @@ import java.util.Arrays;
 @Component
 public class SeedDataLoader implements CommandLineRunner {
 
+    private static final Logger log = LoggerFactory.getLogger(SeedDataLoader.class);
     private final ElasticsearchClientProvider elasticsearchClientProvider;
 
     public SeedDataLoader(ElasticsearchClientProvider elasticsearchClientProvider) {
@@ -22,14 +25,25 @@ public class SeedDataLoader implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        log.info("Starting seed data initialization...");
+        
         for(String tenantId: Arrays.asList("tenant1", "tenant2")) {
-            //clear(tenantId);
-            init(tenantId);
+            try {
+                //clear(tenantId);
+                init(tenantId);
+                log.info("Successfully initialized sample data for tenant: {}", tenantId);
+            } catch (Exception e) {
+                log.error("Failed to initialize sample data for tenant: {}. Error: {}", 
+                         tenantId, e.getMessage(), e);
+            }
         }
-        System.out.println("Sample data initialized: 2 books saved.");
+        
+        log.info("Seed data initialization completed");
     }
 
     private void clear(String tenantId) {
+        log.debug("Clearing existing data for tenant: {}", tenantId);
+        
         // Clear existing data for fresh samples on each run
         Query matchAllQuery = new Query.Builder()
                 .matchAll(m -> m)
@@ -43,12 +57,17 @@ public class SeedDataLoader implements CommandLineRunner {
         ElasticsearchClient client = elasticsearchClientProvider.getClient(tenantId);
         try {
             client.deleteByQuery(request);
+            log.debug("Cleared existing data for tenant: {}", tenantId);
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            log.error("Failed to clear data for tenant: {}. Error: {}", 
+                     tenantId, e.getMessage(), e);
+            throw new RuntimeException("Failed to clear data for tenant: " + tenantId, e);
         }
     }
 
     private void init(String tenantId) {
+        log.debug("Creating sample books for tenant: {}", tenantId);
+        
         try {
             // Create and save sample data
             Book book1 = new Book();
@@ -71,6 +90,7 @@ public class SeedDataLoader implements CommandLineRunner {
                         .id(book1.getId())
                         .document(book1)
                 );
+                log.debug("Created book '{}' for tenant: {}", book1.getTitle(), tenantId);
 
             } else {
                 client.index(i -> i
@@ -78,9 +98,12 @@ public class SeedDataLoader implements CommandLineRunner {
                         .id(book2.getId())
                         .document(book2)
                 );
+                log.debug("Created book '{}' for tenant: {}", book2.getTitle(), tenantId);
             }
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            log.error("Failed to create sample books for tenant: {}. Error: {}", 
+                     tenantId, e.getMessage(), e);
+            throw new RuntimeException("Failed to initialize sample data for tenant: " + tenantId, e);
         }
     }
 }

@@ -1,4 +1,4 @@
-package com.nikhil.distributedsearch.interceptor;
+package com.nikhil.distributedsearch.filter;
 
 public class TenantContext {
     private static ThreadLocal<String> currentTenant = new InheritableThreadLocal<>();
