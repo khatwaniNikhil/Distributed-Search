@@ -50,6 +50,7 @@ public class BookCommandServiceImpl implements BookCommandService {
                         .index("books")
                         .id(book.getId())
                         .document(book)
+                        .refresh(co.elastic.clients.elasticsearch._types.Refresh.True)
                 );
                 
                 log.info("Successfully created book with id: {} for tenant: {}", response.id(), tenantId);

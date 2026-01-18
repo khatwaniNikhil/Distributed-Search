@@ -1,103 +1,126 @@
 package com.nikhil.distributedsearch.write.service.impl;
 
-import com.nikhil.distributedsearch.write.BookElasticsearchContainer;
+import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch.indices.CreateIndexRequest;
+import co.elastic.clients.elasticsearch.indices.DeleteIndexRequest;
+import co.elastic.clients.elasticsearch.indices.ExistsRequest;
+import co.elastic.clients.transport.endpoints.BooleanResponse;
+import com.nikhil.distributedsearch.common.filter.TenantContext;
 import com.nikhil.distributedsearch.common.model.Book;
+import com.nikhil.distributedsearch.common.service.ElasticsearchClientProvider;
+import com.nikhil.distributedsearch.write.data.SeedDataLoader;
+import com.nikhil.distributedsearch.write.exception.DuplicateIsbnException;
 import com.nikhil.distributedsearch.write.service.BookCommandService;
-import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.elasticsearch.ElasticsearchContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 
 @Testcontainers
-@ExtendWith(SpringExtension.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Import(TestElasticsearchConfig.class)
 public class DefaultBookServiceIT {
+
+    @Container
+    static final ElasticsearchContainer elasticsearchContainer = new ElasticsearchContainer(
+            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:8.11.1"))
+        .withEnv("xpack.security.enabled", "false")
+        .withEnv("discovery.type", "single-node")
+        .withEnv("ES_JAVA_OPTS", "-Xms512m -Xmx512m");
 
     @Autowired
     private BookCommandService bookService;
 
     @Autowired
-    private ElasticsearchTemplate template;
+    private ElasticsearchClientProvider elasticsearchClientProvider;
 
-    @Container
-    private static final ElasticsearchContainer elasticsearchContainer = new BookElasticsearchContainer();
+    @MockBean
+    private SeedDataLoader seedDataLoader; // Mock to prevent seed data loading during tests
 
-    @BeforeAll
-    static void setUp() {
-        elasticsearchContainer.start();
+    @DynamicPropertySource
+    static void setProperties(DynamicPropertyRegistry registry) {
+        // Configure both tenant clusters to use the same test container
+        // Add http:// prefix to make it a valid URI
+        String esUrl = "http://" + elasticsearchContainer.getHttpHostAddress();
+        
+        // Set system property for TestElasticsearchConfig to use
+        System.setProperty("test.es.url", esUrl);
+        
+        registry.add("es.cluster-one.uris", () -> esUrl);
+        registry.add("es.cluster-two.uris", () -> esUrl);
     }
 
     @BeforeEach
-    void testIsContainerRunning() {
-        assertTrue(elasticsearchContainer.isRunning());
-        recreateIndex();
+    void setUpEachTest() throws Exception {
+        // Set tenant context for tests (required for multi-tenant operations)
+        TenantContext.setCurrentTenant("tenant1");
+        
+        // Create the books index if it doesn't exist
+        ElasticsearchClient client = elasticsearchClientProvider.getClient("tenant1");
+        BooleanResponse exists = client.indices().exists(ExistsRequest.of(e -> e.index("books")));
+        
+        if (!exists.value()) {
+            client.indices().create(CreateIndexRequest.of(c -> c.index("books")));
+        }
     }
 
-//    @Test
-//    void testGetBookById() throws DuplicateIsbnException {
-//        Book book = bookService.create(createBook("12 rules for life", "Jordan Peterson", 2018, "978-0345816023"));
-//        Optional<Book> result = bookService.getById(book.getId());
-//        assertTrue(result.isPresent());
-//        Book createdBook = result.get();
-//        assertNotNull(createdBook);
-//        assertEquals("12 rules for life", createdBook.getTitle());
-//        assertEquals("Jordan Peterson", createdBook.getAuthorName());
-//        assertEquals("978-0345816023", createdBook.getIsbn());
-//    }
+    @AfterEach
+    void cleanupTenantContext() throws Exception {
+        // Delete all documents from the index after each test
+        try {
+            ElasticsearchClient client = elasticsearchClientProvider.getClient("tenant1");
+            BooleanResponse exists = client.indices().exists(ExistsRequest.of(e -> e.index("books")));
+            
+            if (exists.value()) {
+                // Delete and recreate the index to ensure clean state
+                client.indices().delete(DeleteIndexRequest.of(d -> d.index("books")));
+            }
+        } finally {
+            // Clear tenant context after each test
+            TenantContext.clear();
+        }
+    }
 
-//    @Test
-//    void testGetBookByIsbn() throws DuplicateIsbnException, IOException {
-//        bookService.create(createBook("12 rules for life", "Jordan Peterson", 2018, "978-0345816023"));
-//        Optional<Book> result = bookService.getByIsbn("978-0345816023");
-//        assertTrue(result.isPresent());
-//        Book createdBook = result.get();
-//        assertNotNull(createdBook);
-//        assertEquals("12 rules for life", createdBook.getTitle());
-//        assertEquals("Jordan Peterson", createdBook.getAuthorName());
-//        assertEquals("978-0345816023", createdBook.getIsbn());
-//    }
+    @Test
+    void testCreateBook() throws DuplicateIsbnException {
+        String bookId = bookService.create(createBook("12 rules for life", "Jordan Peterson", 2018, "978-1111111111"));
+        assertNotNull(bookId);
+        assertFalse(bookId.isEmpty());
+    }
 
-//    @Test
-//    void testCreateBook() throws DuplicateIsbnException {
-//        Book createdBook = bookService.create(createBook("12 rules for life", "Jordan Peterson", 2018, "978-0345816023"));
-//        assertNotNull(createdBook);
-//        assertNotNull(createdBook.getId());
-//        assertEquals("12 rules for life", createdBook.getTitle());
-//        assertEquals("Jordan Peterson", createdBook.getAuthorName());
-//        assertEquals("978-0345816023", createdBook.getIsbn());
-//    }
+    @Test
+    void testCreateBookWithDuplicateISBNThrowsException() throws DuplicateIsbnException, InterruptedException {
+        String bookId = bookService.create(createBook("First book", "Author One", 2020, "978-2222222222"));
+        assertNotNull(bookId);
+        
+        assertThrows(DuplicateIsbnException.class, () -> {
+            bookService.create(createBook("Second book", "Author Two", 2021, "978-2222222222"));
+        });
+    }
 
-//    @Test
-//    void testCreateBookWithDuplicateISBNThrowsException() throws DuplicateIsbnException {
-//        Book createdBook = bookService.create(createBook("12 rules for life", "Jordan Peterson", 2018, "978-0345816023"));
-//        assertNotNull(createdBook);
-//        assertThrows(DuplicateIsbnException.class, () -> {
-//            bookService.create(createBook("Test title", "Test author", 2010, "978-0345816023"));
-//        });
-//    }
+    @Test
+    void testDeleteBookById() throws DuplicateIsbnException {
+        String createdBookId = bookService.create(createBook("Book to delete", "Test Author", 2022, "978-3333333333"));
 
-//    @Test
-//    void testDeleteBookById() throws DuplicateIsbnException {
-//        Book createdBook = bookService.create(createBook("12 rules for life", "Jordan Peterson", 2018, "978-0345816023"));
-//
-//        assertNotNull(createdBook);
-//        assertNotNull(createdBook.getId());
-//
-//        bookService.deleteById(createdBook.getId());
-//        List<Book> books = bookService.searchBooks("Jordan Peterson");
-//
-//        assertTrue(books.isEmpty());
-//    }
+        assertNotNull(createdBookId);
+        assertFalse(createdBookId.isEmpty());
+
+        // Delete should not throw exception
+        bookService.deleteById(createdBookId);
+    }
 
     private Book createBook(String title, String authorName, int publicationYear, String isbn) {
         Book book = new Book();
@@ -105,17 +128,5 @@ public class DefaultBookServiceIT {
         book.setAuthorName(authorName);
         book.setIsbn(isbn);
         return book;
-    }
-
-    private void recreateIndex() {
-        if (template.indexOps(Book.class).exists()) {
-            template.indexOps(Book.class).delete();
-            template.indexOps(Book.class).create();
-        }
-    }
-
-    @AfterAll
-    static void destroy() {
-        elasticsearchContainer.stop();
     }
 }

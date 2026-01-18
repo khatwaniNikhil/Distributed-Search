@@ -7,24 +7,37 @@ import co.elastic.clients.json.jackson.JacksonJsonpMapper;
 import com.nikhil.distributedsearch.common.service.ElasticsearchClientProvider;
 import org.apache.http.HttpHost;
 import org.elasticsearch.client.RestClient;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
 
 @Configuration
 public class MultiElasticsearchConfig {
 
-    @Bean
+    @Autowired
+    private EsClusterTenantOneProperties tenantOneProperties;
+
+    @Autowired
+    private EsClusterTenantTwoProperties tenantTwoProperties;
+
+    @Bean(destroyMethod = "")
     public ElasticsearchClientProvider elasticsearchClientProvider() {
-        HttpHost tenant1Host = new HttpHost("localhost", 9201);
-        HttpHost tenant2Host = new HttpHost("localhost", 9202);
+        HttpHost tenant1Host = parseHttpHost(tenantOneProperties.getUris());
+        HttpHost tenant2Host = parseHttpHost(tenantTwoProperties.getUris());
 
         Map<String, ElasticsearchClient> clients = new HashMap<>();
         clients.put("tenant1", createElasticSearchClient(tenant1Host));
         clients.put("tenant2", createElasticSearchClient(tenant2Host));
         return new ElasticsearchClientProvider(clients);
+    }
+
+    private HttpHost parseHttpHost(String uriString) {
+        URI uri = URI.create(uriString);
+        return new HttpHost(uri.getHost(), uri.getPort(), uri.getScheme());
     }
 
     private ElasticsearchClient createElasticSearchClient(HttpHost httpHost) {
