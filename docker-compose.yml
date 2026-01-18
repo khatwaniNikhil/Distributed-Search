@@ -1,0 +1,30 @@
+services:
+  es01:
+    image: elasticsearch:8.11.3
+    container_name: es01
+    ports:
+      - "9201:9200"
+    environment:
+      - discovery.type=single-node
+      - cluster.name=cluster-one
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    networks:
+      - cluster_one_net
+
+  es02:
+    image: elasticsearch:8.11.3
+    container_name: es02
+    ports:
+      - "9202:9200"
+    environment:
+      - discovery.type=single-node
+      - cluster.name=cluster-two
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    networks:
+      - cluster_two_net
+
+networks:
+  cluster_one_net:
+  cluster_two_net:
