@@ -163,24 +163,39 @@ public class BookQueryServiceImpl implements BookQueryService {
         log.debug("Fuzzy searching books with title: '{}' for tenant: {}", approximateBookTitle, tenantId);
         
         ElasticsearchClient client = elasticsearchClientProvider.getClient(tenantId);
-        // Convert to lowercase for case-insensitive search
-        Supplier<Query> supplier = createSupplier(approximateBookTitle.toLowerCase());
+        Query query = createFuzzySearchQuery(approximateBookTitle);
 
         SearchResponse<Book> response = client.search(s -> s
                 .index(index)
-                .query(supplier.get()), 
+                .query(query), 
             Book.class);
 
         return response;
     }
 
-    private static Supplier<Query> createSupplier(String approximateProductName) {
-        return () -> Query.of(q -> q.fuzzy(createFuzzyQuery(approximateProductName)));
-    }
-
-    private static FuzzyQuery createFuzzyQuery(String approximateProductName) {
-        FuzzyQuery.Builder fuzzyQuery = new FuzzyQuery.Builder();
-        // Search against the lowercase field for case-insensitive matching
-        return fuzzyQuery.field("title").value(approximateProductName).build();
+    private static Query createFuzzySearchQuery(String searchText) {
+        // Use a combination of queries for better fuzzy matching:
+        // 1. match_phrase_prefix for prefix matching (handles short queries like "Th")
+        // 2. match with fuzziness for typo tolerance on longer queries
+        // 3. wildcard for partial word matching
+        
+        return Query.of(q -> q.bool(b -> b
+            .should(s -> s.matchPhrasePrefix(m -> m
+                .field("title")
+                .query(searchText)
+                .maxExpansions(10)
+            ))
+            .should(s -> s.match(m -> m
+                .field("title")
+                .query(searchText)
+                .fuzziness("AUTO")
+            ))
+            .should(s -> s.wildcard(w -> w
+                .field("title")
+                .value("*" + searchText.toLowerCase() + "*")
+                .caseInsensitive(true)
+            ))
+            .minimumShouldMatch("1")
+        ));
     }
 }

@@ -128,6 +128,14 @@ public class SeedDataService {
     private boolean hasExistingData(String tenantId) throws IOException {
         ElasticsearchClient client = clientProvider.getClient(tenantId);
         
+        // Check if index exists first
+        boolean indexExists = client.indices().exists(e -> e.index(indexName)).value();
+        
+        if (!indexExists) {
+            log.debug("Index {} does not exist for tenant: {}. No existing data.", indexName, tenantId);
+            return false;
+        }
+        
         SearchRequest request = SearchRequest.of(s -> s
                 .index(indexName)
                 .size(0) // We only care about count
@@ -148,6 +156,14 @@ public class SeedDataService {
         log.info("Clearing existing data for tenant: {}", tenantId);
 
         ElasticsearchClient client = clientProvider.getClient(tenantId);
+        
+        // Check if index exists before attempting to clear
+        boolean indexExists = client.indices().exists(e -> e.index(indexName)).value();
+        
+        if (!indexExists) {
+            log.info("Index {} does not exist for tenant: {}. Nothing to clear.", indexName, tenantId);
+            return;
+        }
         
         Query matchAllQuery = Query.of(q -> q.matchAll(m -> m));
         

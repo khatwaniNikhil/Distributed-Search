@@ -13,8 +13,8 @@ public final class FieldAttr {
         public static final String TITLE_FIELD = "title";
         public static final String TITLE_SUGGEST = "title.suggest";
         public static final String AUTHOR_FIELD = "authorName";
-        public static final String GENRE_FIELD = "genre";
-        public static final String RATINGS_FIELD = "ratings";
+        public static final String GENRE_FIELD = "genre.keyword";
+        public static final String RATINGS_FIELD = "ratings.keyword";
     }
 
     public static class Suggest {

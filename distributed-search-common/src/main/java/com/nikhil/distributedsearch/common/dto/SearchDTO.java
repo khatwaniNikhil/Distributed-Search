@@ -37,7 +37,7 @@ public class SearchDTO {
     public Map<String, List<String>> getMapFilters() {
         return new HashMap<>() {{
             put("genres", CollectionUtils.isEmpty(genres) ? Collections.emptyList() : genres);
-            put("certificates", CollectionUtils.isEmpty(ratings) ? Collections.emptyList() : ratings);
+            put("ratings", CollectionUtils.isEmpty(ratings) ? Collections.emptyList() : ratings);
         }};
     }
 }

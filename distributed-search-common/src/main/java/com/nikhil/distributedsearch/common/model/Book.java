@@ -1,5 +1,6 @@
 package com.nikhil.distributedsearch.common.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.elasticsearch.annotations.Document;
 import org.springframework.data.elasticsearch.annotations.Field;
@@ -25,9 +26,11 @@ public class Book {
     private String isbn;
 
     @Field(type = FieldType.Keyword)
+    @JsonProperty("ratings")
     private Ratings ratings;
 
     @Field(type = FieldType.Keyword)
+    @JsonProperty("genre")
     private Genre genre;
 
     public String getId() {
