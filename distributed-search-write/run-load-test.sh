@@ -1,7 +1,6 @@
 #!/bin/bash
 
 # Distributed Search - Write Service Load Test Script
-# This script runs Gatling load tests against the Write Service
 
 set -e
 
@@ -42,8 +41,8 @@ fi
 # Warning about data generation
 echo ""
 echo -e "${YELLOW}⚠ WARNING:${NC}"
-echo -e "  This test will create many books in the system."
-echo -e "  Consider cleaning up test data after the test completes."
+echo -e "  This test will create books in the system."
+echo -e "  Books are created with unique ISBNs (timestamp-based)."
 echo ""
 read -p "Continue? (y/n) " -n 1 -r
 echo
@@ -59,7 +58,7 @@ echo ""
 # Run Gatling test
 cd "$(dirname "$0")"
 mvn gatling:test \
-    -Dgatling.simulationClass=com.nikhil.distributedsearch.loadtest.WriteServiceLoadTest \
+    -Dgatling.simulationClass=com.nikhil.distributedsearch.write.loadtest.WriteServiceLoadTest \
     -DbaseUrl="${BASE_URL}" \
     -Dtenant="${TENANT}" \
     -Dusers="${USERS}" \

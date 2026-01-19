@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# Distributed Search - Read Service Load Test Script
-# This script runs Gatling load tests against the Read Service
+# Distributed Search - High Throughput Load Test Script
+# Targets specific requests per second (RPS)
 
 set -e
 
@@ -12,20 +12,20 @@ RED='\033[0;31m'
 NC='\033[0m' # No Color
 
 echo -e "${GREEN}========================================${NC}"
-echo -e "${GREEN}Read Service Load Test${NC}"
+echo -e "${GREEN}High Throughput Load Test${NC}"
 echo -e "${GREEN}========================================${NC}"
 
 # Default values
 BASE_URL="${BASE_URL:-http://localhost:8081}"
 TENANT="${TENANT:-tenant1}"
-USERS="${USERS:-50}"
+RPS="${RPS:-100}"
 DURATION="${DURATION:-60}"
 
 echo ""
 echo -e "${YELLOW}Configuration:${NC}"
 echo -e "  Base URL: ${BASE_URL}"
 echo -e "  Tenant: ${TENANT}"
-echo -e "  Concurrent Users: ${USERS}"
+echo -e "  Target RPS: ${RPS}"
 echo -e "  Duration: ${DURATION} seconds"
 echo ""
 
@@ -39,26 +39,17 @@ else
     exit 1
 fi
 
-# Check if test data exists
-echo -e "${YELLOW}Checking if test data exists...${NC}"
-BOOK_COUNT=$(curl -s -H "X-Tenant-ID: ${TENANT}" "${BASE_URL}/v1/books/search?q=*" | jq '.data.totalResults // 0')
-if [ "$BOOK_COUNT" -gt 0 ]; then
-    echo -e "${GREEN}✓ Found ${BOOK_COUNT} books in the system${NC}"
-else
-    echo -e "${YELLOW}⚠ No books found. Consider running the write service to seed data${NC}"
-fi
-
 echo ""
-echo -e "${YELLOW}Starting Gatling Load Test...${NC}"
+echo -e "${YELLOW}Starting High Throughput Load Test...${NC}"
 echo ""
 
 # Run Gatling test
 cd "$(dirname "$0")"
 mvn gatling:test \
-    -Dgatling.simulationClass=com.nikhil.distributedsearch.loadtest.ReadServiceLoadTest \
+    -Dgatling.simulationClass=com.nikhil.distributedsearch.read.loadtest.HighThroughputTest \
     -DbaseUrl="${BASE_URL}" \
     -Dtenant="${TENANT}" \
-    -Dusers="${USERS}" \
+    -Drps="${RPS}" \
     -Dduration="${DURATION}"
 
 # Check if test succeeded

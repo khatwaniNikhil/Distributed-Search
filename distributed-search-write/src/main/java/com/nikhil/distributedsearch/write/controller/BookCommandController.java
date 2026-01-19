@@ -58,7 +58,7 @@ public class BookCommandController {
      * Returns: JSON response with deletion status
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<BookDeleteResponse>> deleteBook(@PathVariable String id) {
+    public ResponseEntity<ApiResponse<BookDeleteResponse>> deleteBook(@PathVariable("id") String id) {
         log.info("DELETE request for book with id: {}", id);
         
         bookCommandService.deleteById(id);

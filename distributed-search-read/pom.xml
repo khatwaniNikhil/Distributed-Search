@@ -14,6 +14,12 @@
 	<description>Query/Read service for distributed search</description>
 	<packaging>jar</packaging>
 
+	<properties>
+		<gatling.version>3.9.5</gatling.version>
+		<gatling-maven-plugin.version>4.6.0</gatling-maven-plugin.version>
+		<scala.version>2.13.12</scala.version>
+	</properties>
+
 	<dependencies>
 		<!-- Common module -->
 		<dependency>
@@ -55,6 +61,20 @@
 			<version>${testcontainers.version}</version>
 			<scope>test</scope>
 		</dependency>
+		
+		<!-- Gatling for Load Testing -->
+		<dependency>
+			<groupId>io.gatling.highcharts</groupId>
+			<artifactId>gatling-charts-highcharts</artifactId>
+			<version>${gatling.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.scala-lang</groupId>
+			<artifactId>scala-library</artifactId>
+			<version>${scala.version}</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>
@@ -74,6 +94,28 @@
                     <source>8</source>
                     <target>8</target>
                 </configuration>
+            </plugin>
+            
+            <!-- Gatling Maven Plugin for Load Testing -->
+            <plugin>
+                <groupId>io.gatling</groupId>
+                <artifactId>gatling-maven-plugin</artifactId>
+                <version>${gatling-maven-plugin.version}</version>
+            </plugin>
+            
+            <!-- Scala Maven Plugin -->
+            <plugin>
+                <groupId>net.alchim31.maven</groupId>
+                <artifactId>scala-maven-plugin</artifactId>
+                <version>4.8.1</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>compile</goal>
+                            <goal>testCompile</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
 	</build>

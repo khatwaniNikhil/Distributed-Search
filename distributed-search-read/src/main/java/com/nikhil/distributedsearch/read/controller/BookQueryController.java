@@ -41,7 +41,7 @@ public class BookQueryController {
      * Returns: JSON response with book data
      */
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<BookResponse>> getBookById(@PathVariable String id) 
+    public ResponseEntity<ApiResponse<BookResponse>> getBookById(@PathVariable("id") String id) 
             throws BookNotFoundException, IOException {
         log.debug("GET request for book with id: {}", id);
         
@@ -60,7 +60,7 @@ public class BookQueryController {
      * Returns: JSON response with list of books and search metadata
      */
     @GetMapping("/search")
-    public ResponseEntity<ApiResponse<BookSearchResponse>> searchBooks(@RequestParam String q) {
+    public ResponseEntity<ApiResponse<BookSearchResponse>> searchBooks(@RequestParam("q") String q) {
         log.debug("Search request with query: {}", q);
         
         List<Book> books = bookQueryService.searchBooks(q);
@@ -85,7 +85,7 @@ public class BookQueryController {
      * Returns: JSON response with list of books and search metadata
      */
     @GetMapping("/fuzzysearch")
-    public ResponseEntity<ApiResponse<BookSearchResponse>> fuzzySearch(@RequestParam String approxTitle) 
+    public ResponseEntity<ApiResponse<BookSearchResponse>> fuzzySearch(@RequestParam("approxTitle") String approxTitle) 
             throws IOException {
         log.debug("Fuzzy search request with approxTitle: {}", approxTitle);
         
@@ -110,9 +110,9 @@ public class BookQueryController {
 
     @GetMapping("/facets")
     public ResponseEntity<Map<String, List<FacetsDTO>>> getFacets(
-            @RequestParam(required = false, defaultValue = "") String text,
-            @RequestParam(required = false) List<String> genres,
-            @RequestParam(required = false) List<String> ratings) throws IOException {
+            @RequestParam(value = "text", required = false, defaultValue = "") String text,
+            @RequestParam(value = "genres", required = false) List<String> genres,
+            @RequestParam(value = "ratings", required = false) List<String> ratings) throws IOException {
         
         SearchDTO searchDTO = new SearchDTO();
         searchDTO.setText(text);
