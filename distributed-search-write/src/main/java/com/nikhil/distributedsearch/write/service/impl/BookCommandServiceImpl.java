@@ -17,6 +17,7 @@ import com.nikhil.distributedsearch.common.service.BookIsbnCheckService;
 import com.nikhil.distributedsearch.write.service.BookCommandService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -30,6 +31,9 @@ public class BookCommandServiceImpl implements BookCommandService {
     private static final Logger log = LoggerFactory.getLogger(BookCommandServiceImpl.class);
     private final ElasticsearchClientProvider elasticsearchClientProvider;
     private final BookIsbnCheckService bookIsbnCheckService;
+
+    @Value("${es.indexName}")
+    private String index;
 
     public BookCommandServiceImpl(ElasticsearchClientProvider elasticsearchClientProvider,
                                   BookIsbnCheckService bookIsbnCheckService) {
@@ -47,7 +51,7 @@ public class BookCommandServiceImpl implements BookCommandService {
             try {
                 ElasticsearchClient client = elasticsearchClientProvider.getClient(tenantId);
                 IndexResponse response = client.index(i -> i
-                        .index("books")
+                        .index(index)
                         .id(book.getId())
                         .document(book)
                         .refresh(co.elastic.clients.elasticsearch._types.Refresh.True)
@@ -78,7 +82,7 @@ public class BookCommandServiceImpl implements BookCommandService {
         try {
             ElasticsearchClient client = elasticsearchClientProvider.getClient(tenantId);
             DeleteRequest request = DeleteRequest.of(d -> d
-                    .index("books")
+                    .index(index)
                     .id(id)
             );
             
@@ -113,7 +117,7 @@ public class BookCommandServiceImpl implements BookCommandService {
 
             // Create the DeleteByQuery request
             DeleteByQueryRequest request = DeleteByQueryRequest.of(d -> d
-                    .index("books")
+                    .index(index)
                     .query(matchAllQuery)
             );
 

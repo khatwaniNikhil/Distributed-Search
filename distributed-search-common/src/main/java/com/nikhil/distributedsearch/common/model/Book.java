@@ -6,13 +6,13 @@ import org.springframework.data.elasticsearch.annotations.Field;
 import org.springframework.data.elasticsearch.annotations.FieldType;
 import org.springframework.data.elasticsearch.annotations.WriteTypeHint;
 
-@Document(indexName = "books", writeTypeHint = WriteTypeHint.FALSE)
+@Document(indexName = "#{@environment.getProperty('es.indexName')}", writeTypeHint = WriteTypeHint.FALSE)
 public class Book {
 
     @Id
     private String id;
 
-    @Field(type = FieldType.Text)
+    @Field(type = FieldType.Keyword)
     private String tenantId;
 
     @Field(type = FieldType.Text)
@@ -21,8 +21,14 @@ public class Book {
     @Field(type = FieldType.Text)
     private String authorName;
 
-    @Field(type = FieldType.Text)
+    @Field(type = FieldType.Keyword)
     private String isbn;
+
+    @Field(type = FieldType.Keyword)
+    private Ratings ratings;
+
+    @Field(type = FieldType.Keyword)
+    private Genre genre;
 
     public String getId() {
         return id;
@@ -54,5 +60,29 @@ public class Book {
 
     public void setIsbn(String isbn) {
         this.isbn = isbn;
+    }
+
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(String tenantId) {
+        this.tenantId = tenantId;
+    }
+
+    public Ratings getRatings() {
+        return ratings;
+    }
+
+    public void setRatings(Ratings ratings) {
+        this.ratings = ratings;
+    }
+
+    public Genre getGenre() {
+        return genre;
+    }
+
+    public void setGenre(Genre genre) {
+        this.genre = genre;
     }
 }

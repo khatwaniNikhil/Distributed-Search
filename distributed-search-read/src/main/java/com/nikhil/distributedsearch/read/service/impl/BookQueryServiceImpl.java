@@ -1,14 +1,24 @@
 package com.nikhil.distributedsearch.read.service.impl;
 
+import static org.apache.http.util.TextUtils.isEmpty;
+
+import co.elastic.clients.elasticsearch.core.SearchRequest.Builder;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
-import co.elastic.clients.elasticsearch._types.query_dsl.FuzzyQuery;
-import co.elastic.clients.elasticsearch._types.query_dsl.MatchQuery;
-import co.elastic.clients.elasticsearch._types.query_dsl.Query;
-import co.elastic.clients.elasticsearch._types.query_dsl.SimpleQueryStringQuery;
+import co.elastic.clients.elasticsearch._types.FieldSort;
+import co.elastic.clients.elasticsearch._types.FieldValue;
+import co.elastic.clients.elasticsearch._types.SortOptions;
+import co.elastic.clients.elasticsearch._types.SortOrder;
+import co.elastic.clients.elasticsearch._types.aggregations.Aggregation;
+import co.elastic.clients.elasticsearch._types.aggregations.TermsAggregation;
+import co.elastic.clients.elasticsearch._types.query_dsl.*;
+import co.elastic.clients.elasticsearch._types.query_dsl.TermQuery;
 import co.elastic.clients.elasticsearch.core.GetResponse;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.Hit;
+import com.nikhil.distributedsearch.common.dto.FacetsDTO;
+import com.nikhil.distributedsearch.common.dto.FieldAttr;
+import com.nikhil.distributedsearch.common.dto.SearchDTO;
 import com.nikhil.distributedsearch.common.filter.TenantContext;
 import com.nikhil.distributedsearch.common.model.Book;
 import com.nikhil.distributedsearch.common.service.ElasticsearchClientProvider;
@@ -17,14 +27,14 @@ import com.nikhil.distributedsearch.common.exception.SearchOperationException;
 import com.nikhil.distributedsearch.read.service.BookQueryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * Implementation of BookQueryService for read/query operations.
@@ -33,7 +43,11 @@ import java.util.function.Supplier;
 public class BookQueryServiceImpl implements BookQueryService {
 
     private static final Logger log = LoggerFactory.getLogger(BookQueryServiceImpl.class);
+
     private final ElasticsearchClientProvider elasticsearchClientProvider;
+
+    @Value("${es.indexName}")
+    private String index;
 
     public BookQueryServiceImpl(ElasticsearchClientProvider elasticsearchClientProvider) {
         this.elasticsearchClientProvider = elasticsearchClientProvider;
@@ -48,7 +62,7 @@ public class BookQueryServiceImpl implements BookQueryService {
         try {
             ElasticsearchClient client = elasticsearchClientProvider.getClient(tenantId);
             GetResponse<Book> response = client.get(g -> g
-                            .index("books")
+                            .index(index)
                             .id(id),
                     Book.class
             );
@@ -75,14 +89,14 @@ public class BookQueryServiceImpl implements BookQueryService {
         
         try {
             ElasticsearchClient client = elasticsearchClientProvider.getClient(tenantId);
-            Query matchQuery = MatchQuery.of(m -> m
+            Query termQuery = TermQuery.of(t -> t
                     .field("isbn")
-                    .query(isbn)
+                    .value(isbn)
             )._toQuery();
 
             SearchRequest searchRequest = SearchRequest.of(s -> s
-                    .index("books")
-                    .query(matchQuery)
+                    .index(index)
+                    .query(termQuery)
             );
 
             SearchResponse<Book> response = client.search(searchRequest, Book.class);
@@ -117,7 +131,7 @@ public class BookQueryServiceImpl implements BookQueryService {
             )._toQuery();
 
             SearchRequest searchRequest = SearchRequest.of(sr -> sr
-                    .index("books")
+                    .index(index)
                     .query(simpleQueryStringQuery)
             );
 
@@ -149,10 +163,11 @@ public class BookQueryServiceImpl implements BookQueryService {
         log.debug("Fuzzy searching books with title: '{}' for tenant: {}", approximateBookTitle, tenantId);
         
         ElasticsearchClient client = elasticsearchClientProvider.getClient(tenantId);
-        Supplier<Query> supplier = createSupplier(approximateBookTitle);
+        // Convert to lowercase for case-insensitive search
+        Supplier<Query> supplier = createSupplier(approximateBookTitle.toLowerCase());
 
         SearchResponse<Book> response = client.search(s -> s
-                .index("books")
+                .index(index)
                 .query(supplier.get()), 
             Book.class);
 
@@ -165,6 +180,7 @@ public class BookQueryServiceImpl implements BookQueryService {
 
     private static FuzzyQuery createFuzzyQuery(String approximateProductName) {
         FuzzyQuery.Builder fuzzyQuery = new FuzzyQuery.Builder();
+        // Search against the lowercase field for case-insensitive matching
         return fuzzyQuery.field("title").value(approximateProductName).build();
     }
 }

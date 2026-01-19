@@ -8,6 +8,11 @@ import org.springframework.web.servlet.ModelAndView;
 public class Redirect {
 
     @GetMapping(value = "/")
+    public ModelAndView redirectToSearchPage() {
+        return new ModelAndView("redirect:/index.html");
+    }
+    
+    @GetMapping(value = "/swagger")
     public ModelAndView redirectToDocPage() {
         return new ModelAndView("redirect:/swagger-ui/index.html");
     }

@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Search</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: #fff;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            font-size: 2em;
+            font-weight: 600;
+        }
+
+        .search-section {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tenant-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .tenant-selector label {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        #tenantSelect, #searchTypeSelect {
+            padding: 8px 12px;
+            font-size: 14px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+            background: white;
+            transition: border-color 0.3s;
+        }
+
+        #tenantSelect:focus, #searchTypeSelect:focus {
+            border-color: #3498db;
+        }
+
+        .search-options {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        #searchInput {
+            flex: 1;
+            padding: 12px 16px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #searchInput:focus {
+            border-color: #3498db;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #2980b9;
+        }
+
+        button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        .content-wrapper {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 30px;
+        }
+
+        .content-wrapper.hidden {
+            display: none;
+        }
+
+        .facets-section {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        .facets-section.hidden {
+            display: none;
+        }
+
+        .facet-group {
+            margin-bottom: 25px;
+        }
+
+        .facet-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .facet-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .facet-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .facet-item:hover {
+            background: #f8f9fa;
+        }
+
+        .facet-item input[type="checkbox"] {
+            margin-right: 10px;
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+        }
+
+        .facet-label {
+            flex: 1;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .facet-count {
+            font-size: 12px;
+            color: #999;
+            background: #f0f0f0;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .results-section {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .results-header {
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .results-count {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .book-item {
+            padding: 16px;
+            border-bottom: 1px solid #eee;
+            transition: background 0.2s;
+        }
+
+        .book-item:last-child {
+            border-bottom: none;
+        }
+
+        .book-item:hover {
+            background: #f8f9fa;
+        }
+
+        .book-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 6px;
+        }
+
+        .book-author {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-bottom: 8px;
+        }
+
+        .book-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 13px;
+        }
+
+        .book-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .genre-badge {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .rating-badge {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .isbn-text {
+            color: #999;
+            font-family: monospace;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .no-results-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .selected-filters {
+            margin-bottom: 15px;
+        }
+
+        .filter-tag {
+            display: inline-block;
+            background: #3498db;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+
+        .filter-tag button {
+            background: none;
+            border: none;
+            color: white;
+            padding: 0 0 0 8px;
+            margin: 0;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .content-wrapper {
+                grid-template-columns: 1fr;
+            }
+
+            .facets-section {
+                position: static;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>📚 Book Search</h1>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="search-section">
+            <div class="tenant-selector">
+                <div class="search-options">
+                    <div>
+                        <label for="tenantSelect">Select Tenant:</label>
+                        <select id="tenantSelect">
+                            <option value="tenant1">Tenant 1</option>
+                            <option value="tenant2">Tenant 2</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="searchTypeSelect">Search Type:</label>
+                        <select id="searchTypeSelect">
+                            <option value="fulltext">Full Text Search</option>
+                            <option value="fuzzy">Fuzzy Search</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="search-box">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Search for books by title, author..."
+                    autocomplete="off"
+                >
+                <button id="searchBtn" onclick="performSearch()">Search</button>
+                <button onclick="clearSearch()">Clear</button>
+            </div>
+            <div id="selectedFilters" class="selected-filters"></div>
+        </div>
+
+        <div class="content-wrapper hidden" id="contentWrapper">
+            <!-- Facets Sidebar -->
+            <aside class="facets-section" id="facetsSection">
+                <div class="facet-group">
+                    <div class="facet-title">Genre</div>
+                    <div id="genreFacets"></div>
+                </div>
+                <div class="facet-group">
+                    <div class="facet-title">Ratings</div>
+                    <div id="ratingsFacets"></div>
+                </div>
+            </aside>
+
+            <!-- Results Section -->
+            <main class="results-section">
+                <div class="results-header">
+                    <div class="results-count" id="resultsCount"></div>
+                </div>
+                <div id="results"></div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8081/v1/books';
+        
+        let selectedGenres = [];
+        let selectedRatings = [];
+        let currentQuery = '';
+        
+        // Function to get selected tenant ID
+        function getSelectedTenant() {
+            return document.getElementById('tenantSelect').value;
+        }
+
+        // Function to get selected search type
+        function getSearchType() {
+            return document.getElementById('searchTypeSelect').value;
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Don't load facets on initial page load
+            // loadFacets();
+            
+            // Enable search on Enter key
+            document.getElementById('searchInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    performSearch();
+                }
+            });
+        });
+
+        async function loadFacets() {
+            try {
+                const tenantId = getSelectedTenant();
+                const response = await fetch(`${API_BASE}/facets?text=${encodeURIComponent(currentQuery)}`, {
+                    headers: {
+                        'X-Tenant-ID': tenantId
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load facets');
+                
+                const facets = await response.json();
+                renderFacets(facets);
+            } catch (error) {
+                console.error('Error loading facets:', error);
+            }
+        }
+
+        function renderFacets(facets) {
+            // Render Genre Facets
+            const genreFacetsDiv = document.getElementById('genreFacets');
+            genreFacetsDiv.innerHTML = '';
+            
+            if (facets.agg_genre && facets.agg_genre.length > 0) {
+                facets.agg_genre.forEach(facet => {
+                    const isChecked = selectedGenres.includes(facet.name);
+                    genreFacetsDiv.innerHTML += `
+                        <div class="facet-item" onclick="toggleGenre('${facet.name}')">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleGenre('${facet.name}')">
+                            <span class="facet-label">${formatFacetName(facet.name)}</span>
+                            <span class="facet-count">${facet.quantity}</span>
+                        </div>
+                    `;
+                });
+            } else {
+                genreFacetsDiv.innerHTML = '<div style="font-size: 12px; color: #999;">No genres available</div>';
+            }
+
+            // Render Ratings Facets
+            const ratingsFacetsDiv = document.getElementById('ratingsFacets');
+            ratingsFacetsDiv.innerHTML = '';
+            
+            if (facets.agg_ratings && facets.agg_ratings.length > 0) {
+                facets.agg_ratings.forEach(facet => {
+                    const isChecked = selectedRatings.includes(facet.name);
+                    ratingsFacetsDiv.innerHTML += `
+                        <div class="facet-item" onclick="toggleRating('${facet.name}')">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleRating('${facet.name}')">
+                            <span class="facet-label">${formatRating(facet.name)}</span>
+                            <span class="facet-count">${facet.quantity}</span>
+                        </div>
+                    `;
+                });
+            } else {
+                ratingsFacetsDiv.innerHTML = '<div style="font-size: 12px; color: #999;">No ratings available</div>';
+            }
+        }
+
+        function toggleGenre(genre) {
+            event.stopPropagation();
+            const index = selectedGenres.indexOf(genre);
+            if (index > -1) {
+                selectedGenres.splice(index, 1);
+            } else {
+                selectedGenres.push(genre);
+            }
+            updateSelectedFilters();
+            performSearch();
+        }
+
+        function toggleRating(rating) {
+            event.stopPropagation();
+            const index = selectedRatings.indexOf(rating);
+            if (index > -1) {
+                selectedRatings.splice(index, 1);
+            } else {
+                selectedRatings.push(rating);
+            }
+            updateSelectedFilters();
+            performSearch();
+        }
+
+        function updateSelectedFilters() {
+            const filtersDiv = document.getElementById('selectedFilters');
+            let html = '';
+            
+            selectedGenres.forEach(genre => {
+                html += `
+                    <span class="filter-tag">
+                        Genre: ${formatFacetName(genre)}
+                        <button onclick="toggleGenre('${genre}')">×</button>
+                    </span>
+                `;
+            });
+            
+            selectedRatings.forEach(rating => {
+                html += `
+                    <span class="filter-tag">
+                        Rating: ${formatRating(rating)}
+                        <button onclick="toggleRating('${rating}')">×</button>
+                    </span>
+                `;
+            });
+            
+            filtersDiv.innerHTML = html;
+        }
+
+        async function performSearch() {
+            const searchInput = document.getElementById('searchInput');
+            const resultsDiv = document.getElementById('results');
+            const resultsCount = document.getElementById('resultsCount');
+            
+            currentQuery = searchInput.value.trim();
+            
+            // Only allow search if user has entered some text
+            if (!currentQuery) {
+                return;
+            }
+            
+            // Show content wrapper once user performs a search with text
+            const contentWrapper = document.getElementById('contentWrapper');
+            contentWrapper.classList.remove('hidden');
+            
+            // Show loading
+            resultsDiv.innerHTML = '<div class="loading">Searching...</div>';
+            resultsCount.textContent = 'Searching...';
+            
+            try {
+                const tenantId = getSelectedTenant();
+                const searchType = getSearchType();
+                let books = [];
+                
+                if (searchType === 'fuzzy') {
+                    // Fuzzy search
+                    const response = await fetch(`${API_BASE}/fuzzysearch?approxTitle=${encodeURIComponent(currentQuery)}`, {
+                        headers: {
+                            'X-Tenant-ID': tenantId
+                        }
+                    });
+                    
+                    if (!response.ok) throw new Error('Fuzzy search failed');
+                    
+                    const data = await response.json();
+                    books = data.data.books || [];
+                } else {
+                    // Full text search (default)
+                    const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(currentQuery)}`, {
+                        headers: {
+                            'X-Tenant-ID': tenantId
+                        }
+                    });
+                    
+                    if (!response.ok) throw new Error('Search failed');
+                    
+                    const data = await response.json();
+                    books = data.data.books || [];
+                }
+                
+                // Client-side filtering by facets
+                books = filterBooksByFacets(books);
+                
+                renderResults(books, currentQuery);
+                loadFacets(); // Reload facets after search
+            } catch (error) {
+                console.error('Search error:', error);
+                resultsDiv.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+                resultsCount.textContent = 'Search failed';
+            }
+        }
+
+        function filterBooksByFacets(books) {
+            return books.filter(book => {
+                // Filter by genre
+                if (selectedGenres.length > 0 && !selectedGenres.includes(book.genre)) {
+                    return false;
+                }
+                
+                // Filter by ratings
+                if (selectedRatings.length > 0 && !selectedRatings.includes(book.ratings)) {
+                    return false;
+                }
+                
+                return true;
+            });
+        }
+
+        function renderResults(books, query) {
+            const resultsDiv = document.getElementById('results');
+            const resultsCount = document.getElementById('resultsCount');
+            
+            if (books.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div class="no-results">
+                        <div class="no-results-icon">🔍</div>
+                        <div>No books found${query ? ` for "${query}"` : ''}</div>
+                    </div>
+                `;
+                resultsCount.textContent = 'No results found';
+                return;
+            }
+            
+            resultsCount.textContent = `Found ${books.length} book${books.length !== 1 ? 's' : ''}`;
+            
+            resultsDiv.innerHTML = books.map(book => `
+                <div class="book-item">
+                    <div class="book-title">${escapeHtml(book.title)}</div>
+                    <div class="book-author">by ${escapeHtml(book.authorName)}</div>
+                    <div class="book-meta">
+                        <span class="book-badge genre-badge">${formatFacetName(book.genre)}</span>
+                        <span class="book-badge rating-badge">${formatRating(book.ratings)}</span>
+                        <span class="isbn-text">ISBN: ${escapeHtml(book.isbn)}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            selectedGenres = [];
+            selectedRatings = [];
+            currentQuery = '';
+            updateSelectedFilters();
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('resultsCount').textContent = '';
+            
+            // Hide content wrapper when clearing search
+            const contentWrapper = document.getElementById('contentWrapper');
+            contentWrapper.classList.add('hidden');
+        }
+
+        function formatFacetName(name) {
+            if (!name) return '';
+            return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+        }
+
+        function formatRating(rating) {
+            const ratingMap = {
+                'ONE': '⭐',
+                'TWO': '⭐⭐',
+                'THREE': '⭐⭐⭐'
+            };
+            return ratingMap[rating] || rating;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

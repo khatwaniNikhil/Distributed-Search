@@ -34,7 +34,16 @@ public class TenantValidationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return path.startsWith("/actuator"); // Don't validate actuator endpoints
+        // Don't validate actuator endpoints, static resources, and swagger UI
+        return path.startsWith("/actuator") 
+            || path.startsWith("/swagger-ui") 
+            || path.startsWith("/v3/api-docs")
+            || path.startsWith("/index.html")
+            || path.equals("/")
+            || path.endsWith(".html")
+            || path.endsWith(".css")
+            || path.endsWith(".js")
+            || path.endsWith(".ico");
     }
     
     @Override

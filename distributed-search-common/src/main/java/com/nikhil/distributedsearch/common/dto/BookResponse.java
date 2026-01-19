@@ -7,6 +7,8 @@ public class BookResponse {
     private String title;
     private String authorName;
     private String isbn;
+    private String genre;
+    private String ratings;
 
     public BookResponse() {
     }
@@ -16,6 +18,8 @@ public class BookResponse {
         this.title = book.getTitle();
         this.authorName = book.getAuthorName();
         this.isbn = book.getIsbn();
+        this.genre = book.getGenre() != null ? book.getGenre().name() : null;
+        this.ratings = book.getRatings() != null ? book.getRatings().name() : null;
     }
 
     public static BookResponse fromBook(Book book) {
@@ -53,5 +57,21 @@ public class BookResponse {
 
     public void setIsbn(String isbn) {
         this.isbn = isbn;
+    }
+
+    public String getGenre() {
+        return genre;
+    }
+
+    public void setGenre(String genre) {
+        this.genre = genre;
+    }
+
+    public String getRatings() {
+        return ratings;
+    }
+
+    public void setRatings(String ratings) {
+        this.ratings = ratings;
     }
 }

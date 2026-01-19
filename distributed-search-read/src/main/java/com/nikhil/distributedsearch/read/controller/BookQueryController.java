@@ -5,6 +5,7 @@ import co.elastic.clients.elasticsearch.core.search.Hit;
 import com.nikhil.distributedsearch.common.dto.*;
 import com.nikhil.distributedsearch.common.model.Book;
 import com.nikhil.distributedsearch.read.exception.BookNotFoundException;
+import com.nikhil.distributedsearch.read.service.BookFacetedSearchService;
 import com.nikhil.distributedsearch.read.service.BookQueryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,7 +14,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -26,9 +29,11 @@ public class BookQueryController {
 
     private static final Logger log = LoggerFactory.getLogger(BookQueryController.class);
     private final BookQueryService bookQueryService;
+    private final BookFacetedSearchService bookFacetedSearchService;
 
-    public BookQueryController(BookQueryService bookQueryService) {
+    public BookQueryController(BookQueryService bookQueryService, BookFacetedSearchService bookFacetedSearchService) {
         this.bookQueryService = bookQueryService;
+        this.bookFacetedSearchService = bookFacetedSearchService;
     }
 
     /**
@@ -101,5 +106,19 @@ public class BookQueryController {
         response.setCorrelationId(MDC.get("correlationId"));
         
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/facets")
+    public ResponseEntity<Map<String, List<FacetsDTO>>> getFacets(
+            @RequestParam(required = false, defaultValue = "") String text,
+            @RequestParam(required = false) List<String> genres,
+            @RequestParam(required = false) List<String> ratings) throws IOException {
+        
+        SearchDTO searchDTO = new SearchDTO();
+        searchDTO.setText(text);
+        searchDTO.setGenres(genres != null ? genres : new ArrayList<>());
+        searchDTO.setRatings(ratings != null ? ratings : new ArrayList<>());
+        
+        return ResponseEntity.ok(bookFacetedSearchService.getFacets(searchDTO));
     }
 }

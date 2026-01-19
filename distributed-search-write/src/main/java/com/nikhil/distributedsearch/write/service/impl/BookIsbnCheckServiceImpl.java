@@ -1,8 +1,8 @@
 package com.nikhil.distributedsearch.write.service.impl;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
-import co.elastic.clients.elasticsearch._types.query_dsl.MatchQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
+import co.elastic.clients.elasticsearch._types.query_dsl.TermQuery;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.Hit;
@@ -13,6 +13,7 @@ import com.nikhil.distributedsearch.common.service.ElasticsearchClientProvider;
 import com.nikhil.distributedsearch.common.exception.SearchOperationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -29,6 +30,9 @@ public class BookIsbnCheckServiceImpl implements BookIsbnCheckService {
     private static final Logger log = LoggerFactory.getLogger(BookIsbnCheckServiceImpl.class);
     private final ElasticsearchClientProvider elasticsearchClientProvider;
 
+    @Value("${es.indexName}")
+    private String index;
+
     public BookIsbnCheckServiceImpl(ElasticsearchClientProvider elasticsearchClientProvider) {
         this.elasticsearchClientProvider = elasticsearchClientProvider;
     }
@@ -40,14 +44,14 @@ public class BookIsbnCheckServiceImpl implements BookIsbnCheckService {
         
         try {
             ElasticsearchClient client = elasticsearchClientProvider.getClient(tenantId);
-            Query matchQuery = MatchQuery.of(m -> m
+            Query termQuery = TermQuery.of(t -> t
                     .field("isbn")
-                    .query(isbn)
+                    .value(isbn)
             )._toQuery();
 
             SearchRequest searchRequest = SearchRequest.of(s -> s
-                    .index("books")
-                    .query(matchQuery)
+                    .index(index)
+                    .query(termQuery)
             );
 
             SearchResponse<Book> response = client.search(searchRequest, Book.class);

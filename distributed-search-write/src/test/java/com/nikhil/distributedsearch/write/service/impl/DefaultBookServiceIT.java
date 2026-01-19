@@ -12,7 +12,6 @@ import com.nikhil.distributedsearch.write.data.SeedDataLoader;
 import com.nikhil.distributedsearch.write.exception.DuplicateIsbnException;
 import com.nikhil.distributedsearch.write.service.BookCommandService;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

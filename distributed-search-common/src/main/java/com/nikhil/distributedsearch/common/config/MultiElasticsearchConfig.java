@@ -4,6 +4,8 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.transport.rest_client.RestClientTransport;
 import co.elastic.clients.json.jackson.JacksonJsonpMapper;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.nikhil.distributedsearch.common.service.ElasticsearchClientProvider;
 import org.apache.http.HttpHost;
 import org.elasticsearch.client.RestClient;
@@ -42,8 +44,14 @@ public class MultiElasticsearchConfig {
 
     private ElasticsearchClient createElasticSearchClient(HttpHost httpHost) {
         RestClient restClient = RestClient.builder(httpHost).build();
+        
+        // Configure ObjectMapper to handle enum deserialization properly
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.configure(DeserializationFeature.READ_ENUMS_USING_TO_STRING, false);
+        objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        
         return new ElasticsearchClient(
-                new RestClientTransport(restClient, new JacksonJsonpMapper())
+                new RestClientTransport(restClient, new JacksonJsonpMapper(objectMapper))
         );
     }
 }

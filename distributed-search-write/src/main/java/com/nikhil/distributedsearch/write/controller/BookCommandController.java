@@ -2,6 +2,8 @@ package com.nikhil.distributedsearch.write.controller;
 
 import com.nikhil.distributedsearch.common.dto.*;
 import com.nikhil.distributedsearch.common.model.Book;
+import com.nikhil.distributedsearch.common.model.Genre;
+import com.nikhil.distributedsearch.common.model.Ratings;
 import com.nikhil.distributedsearch.write.exception.DuplicateIsbnException;
 import com.nikhil.distributedsearch.write.service.BookCommandService;
 import jakarta.validation.Valid;
@@ -86,11 +88,26 @@ public class BookCommandController {
         @NotBlank(message = "ISBN is required")
         private String isbn;
 
+        private String genre;
+        
+        private String ratings;
+
         public static Book transform(BookDto bookDto) {
             Book book = new Book();
+            // Generate a UUID for the book ID to ensure uniqueness
+            book.setId(java.util.UUID.randomUUID().toString());
             book.setTitle(bookDto.title);
             book.setAuthorName(bookDto.authorName);
             book.setIsbn(bookDto.isbn);
+            
+            // Convert string to enum
+            if (bookDto.genre != null) {
+                book.setGenre(Genre.valueOf(bookDto.genre.toUpperCase()));
+            }
+            if (bookDto.ratings != null) {
+                book.setRatings(Ratings.valueOf(bookDto.ratings.toUpperCase()));
+            }
+            
             return book;
         }
 
@@ -116,6 +133,22 @@ public class BookCommandController {
 
         public void setIsbn(String isbn) {
             this.isbn = isbn;
+        }
+
+        public String getGenre() {
+            return genre;
+        }
+
+        public void setGenre(String genre) {
+            this.genre = genre;
+        }
+
+        public String getRatings() {
+            return ratings;
+        }
+
+        public void setRatings(String ratings) {
+            this.ratings = ratings;
         }
     }
 }
