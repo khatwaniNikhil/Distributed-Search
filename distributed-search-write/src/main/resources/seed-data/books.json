@@ -1,0 +1,82 @@
+[
+  {
+    "id": "1",
+    "title": "The Great Gatsby",
+    "authorName": "F. Scott Fitzgerald",
+    "isbn": "978-0743273565",
+    "genre": "FICTION",
+    "ratings": "THREE"
+  },
+  {
+    "id": "2",
+    "title": "1984",
+    "authorName": "George Orwell",
+    "isbn": "978-0452284234",
+    "genre": "FICTION",
+    "ratings": "THREE"
+  },
+  {
+    "id": "3",
+    "title": "To Kill a Mockingbird",
+    "authorName": "Harper Lee",
+    "isbn": "978-0061120084",
+    "genre": "FICTION",
+    "ratings": "THREE"
+  },
+  {
+    "id": "4",
+    "title": "Dune",
+    "authorName": "Frank Herbert",
+    "isbn": "978-0441172719",
+    "genre": "SCIFI",
+    "ratings": "THREE"
+  },
+  {
+    "id": "5",
+    "title": "The Hobbit",
+    "authorName": "J.R.R. Tolkien",
+    "isbn": "978-0547928227",
+    "genre": "FICTION",
+    "ratings": "THREE"
+  },
+  {
+    "id": "6",
+    "title": "Foundation",
+    "authorName": "Isaac Asimov",
+    "isbn": "978-0553293357",
+    "genre": "SCIFI",
+    "ratings": "THREE"
+  },
+  {
+    "id": "7",
+    "title": "Neuromancer",
+    "authorName": "William Gibson",
+    "isbn": "978-0441569595",
+    "genre": "SCIFI",
+    "ratings": "TWO"
+  },
+  {
+    "id": "8",
+    "title": "The Martian",
+    "authorName": "Andy Weir",
+    "isbn": "978-0553418026",
+    "genre": "SCIFI",
+    "ratings": "THREE"
+  },
+  {
+    "id": "9",
+    "title": "Pride and Prejudice",
+    "authorName": "Jane Austen",
+    "isbn": "978-0141439518",
+    "genre": "ROMANCE",
+    "ratings": "THREE"
+  },
+  {
+    "id": "10",
+    "title": "The Da Vinci Code",
+    "authorName": "Dan Brown",
+    "isbn": "978-0307474278",
+    "genre": "MYSTERY",
+    "ratings": "TWO"
+  }
+]

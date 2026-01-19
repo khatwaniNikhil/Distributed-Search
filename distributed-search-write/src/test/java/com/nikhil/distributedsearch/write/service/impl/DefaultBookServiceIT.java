@@ -25,6 +25,8 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
+import java.io.IOException;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 
@@ -101,10 +103,15 @@ public class DefaultBookServiceIT {
     }
 
     @Test
-    void testCreateBookWithDuplicateISBNThrowsException() throws DuplicateIsbnException, InterruptedException {
+    void testCreateBookWithDuplicateISBNThrowsException() throws DuplicateIsbnException, InterruptedException, IOException {
         String bookId = bookService.create(createBook("First book", "Author One", 2020, "978-2222222222"));
         assertNotNull(bookId);
         
+        // Refresh the index to make the document immediately searchable
+        ElasticsearchClient client = elasticsearchClientProvider.getClient("tenant1");
+        client.indices().refresh(r -> r.index("books"));
+        
+        // Now the duplicate check should work
         assertThrows(DuplicateIsbnException.class, () -> {
             bookService.create(createBook("Second book", "Author Two", 2021, "978-2222222222"));
         });

@@ -40,12 +40,14 @@ public class BookIsbnCheckServiceImpl implements BookIsbnCheckService {
     @Override
     public Optional<Book> getByIsbn(String isbn) {
         String tenantId = TenantContext.getCurrentTenant();
-        log.debug("Checking book by ISBN: {} for tenant: {}", isbn, tenantId);
+        log.info("Checking book by ISBN: {} for tenant: {}", isbn, tenantId);
         
         try {
             ElasticsearchClient client = elasticsearchClientProvider.getClient(tenantId);
+            
+            // Use isbn.keyword for exact match on text fields
             Query termQuery = TermQuery.of(t -> t
-                    .field("isbn")
+                    .field("isbn.keyword")
                     .value(isbn)
             )._toQuery();
 
@@ -60,11 +62,11 @@ public class BookIsbnCheckServiceImpl implements BookIsbnCheckService {
             if (!hits.isEmpty()) {
                 for (Hit<Book> hit : hits) {
                     Book book = hit.source();
-                    log.debug("Found book with ISBN: {} for tenant: {}", isbn, tenantId);
+                    log.info("Found existing book with ISBN: {} for tenant: {}", isbn, tenantId);
                     return Optional.ofNullable(book);
                 }
             }
-            log.debug("No book found with ISBN: {} for tenant: {}", isbn, tenantId);
+            log.info("No book found with ISBN: {} for tenant: {}", isbn, tenantId);
             return Optional.empty();
         } catch (IOException e) {
             log.error("Failed to check book by ISBN: {} for tenant: {}. Error: {}", 

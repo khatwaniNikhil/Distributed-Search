@@ -11,15 +11,15 @@ distributed-search-parent/
 └── distributed-search-write/      # Command service (Port 8082)
 ```
 
-**CQRS Pattern:** Separate read (GET) and write (POST/DELETE) services for independent scaling and deployment.
+**CQRS Pattern:** Separate read (GET, SEARCH) and write (POST/DELETE) services for independent scaling and deployment.
 
 ## Features
 
 - **Multi-Module Maven** with clean separation of concerns
-- **Multi-Tenant Architecture** with two isolated Elasticsearch clusters per tenant
+- **Multi-Tenant Architecture** with isolated Elasticsearch cluster per tenant
 - **Rate Limiting** (1000 req/sec per tenant - configurable)
 - **Elasticsearch Integration** with full-text, fuzzy search and faceted search
-- **Redis Caching** on read service for improved performance
+- **Caffeine Caching** on read service for improved performance
 - **Correlation IDs** for distributed tracing and request tracking
 - **Health Checks** for all Elasticsearch clusters
 - **Swagger UI** with interactive API documentation
@@ -40,7 +40,6 @@ docker compose up -d
 This starts:
 - Elasticsearch for tenant1 (port 9201)
 - Elasticsearch for tenant2 (port 9202)
-- Redis (port 6379)
 
 ### 2. Build Project
 ```bash
@@ -186,10 +185,6 @@ RPS=50 DURATION=60 ./run-high-throughput-test.sh
 USERS=50 DURATION=60 ./run-load-test.sh
 ```
 
-### Load Test Results
-- **Read Service:** [distributed-search-read/Read_LoadTest_Results.pdf](distributed-search-read/Read_LoadTest_Results.pdf)
-- **Write Service:** [distributed-search-write/Write_LoadTest_Results.pdf](distributed-search-write/Write_LoadTest_Results.pdf)
-
 ### View Reports
 After running load tests, view detailed HTML reports:
 ```bash
@@ -208,12 +203,14 @@ Then open: http://localhost:8888/index.html
 Based on high-throughput load tests:
 
 ### Read Service
+- **Read Service:** [distributed-search-read/Read_LoadTest_Results.pdf](distributed-search-read/Read_LoadTest_Results.pdf)
 - **Throughput:** ~93 req/sec sustained (100 concurrent users)
-- **Mean Response Time:** 1ms (with Redis caching)
+- **Mean Response Time:** 1ms (with Caffiene caching)
 - **95th Percentile:** 3ms
 - **Success Rate:** 100%
 
 ### Write Service
+- **Write Service:** [distributed-search-write/Write_LoadTest_Results.pdf](distributed-search-write/Write_LoadTest_Results.pdf)
 - **Throughput:** ~46.5 req/sec sustained (50 concurrent users)
 - **Mean Response Time:** 9ms (Elasticsearch indexing)
 - **95th Percentile:** 14ms
@@ -249,7 +246,6 @@ curl http://localhost:8082/actuator/health
 
 Health checks include:
 - Elasticsearch cluster connectivity for both tenants
-- Redis connectivity (read service only)
 - Disk space
 - Application status
 
@@ -257,7 +253,7 @@ Health checks include:
 
 - **Spring Boot 3.x** - Application framework
 - **Elasticsearch 8.x** - Distributed search and analytics
-- **Redis** - Caching layer
+- **Caffeine** - Caching layer
 - **Bucket4j** - Rate limiting
 - **Gatling** - Load testing framework
 - **Swagger/OpenAPI** - API documentation
