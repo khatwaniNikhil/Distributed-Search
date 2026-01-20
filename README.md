@@ -1,296 +1,341 @@
-# Distributed Search - Multi-Module CQRS Architecture
+# Distributed Search
 
-A Spring Boot multi-module application implementing CQRS pattern with distributed search using Elasticsearch, featuring multi-tenancy, rate limiting, and independent read/write services.
+## 🚀 Quick Start
 
-## Architecture
-
-```
-distributed-search-parent/
-├── distributed-search-common/     # Shared: models, DTOs, configs, filters
-├── distributed-search-read/       # Query service (Port 8081)
-└── distributed-search-write/      # Command service (Port 8082)
-```
-
-**CQRS Pattern:** Separate read (GET, SEARCH) and write (POST/DELETE) services for independent scaling and deployment.
-
-## Features
-
-- **Multi-Module Maven** with clean separation of concerns
-- **Multi-Tenant Architecture** with isolated Elasticsearch cluster per tenant
-- **Rate Limiting** (1000 req/sec per tenant - configurable)
-- **Elasticsearch Integration** with full-text, fuzzy search and faceted search
-- **Caffeine Caching** on read service for improved performance
-- **Correlation IDs** for distributed tracing and request tracking
-- **Health Checks** for all Elasticsearch clusters
-- **Swagger UI** with interactive API documentation
-- **Load Testing** with Gatling (Scala-based scenarios)
-
-## Quick Start
-
-### Prerequisites
-- Java 17+
-- Maven 3.8+
-- Docker & Docker Compose
-
-### 1. Start Infrastructure
+### Start a specific environment:
 ```bash
-docker compose up -d
+./deploy.sh start blue     # Start blue environment
+./deploy.sh start green    # Start green environment (default)
+./deploy.sh start          # Start green environment
 ```
 
-This starts:
-- Elasticsearch for tenant1 (port 9201)
-- Elasticsearch for tenant2 (port 9202)
-
-### 2. Build Project
+### Check deployment status:
 ```bash
-mvn clean install -DskipTests
+./deploy.sh status         # Shows all services, health, and active environment
 ```
 
-### 3. Run Services
-
-**Read Service (Port 8081):**
+### Blue-green deployment (zero downtime):
 ```bash
-cd distributed-search-read
-mvn spring-boot:run
+./deploy.sh switch         # Switch between blue and green
 ```
 
-**Write Service (Port 8082):**
+### Stop all services:
 ```bash
-cd distributed-search-write
-mvn spring-boot:run
+./deploy.sh stop
 ```
 
-### 4. Access Swagger UI
-- **Read Service:** http://localhost:8081/swagger-ui.html
-- **Write Service:** http://localhost:8082/swagger-ui.html
+**Services:**
+- Read: http://127.0.0.1:8081
+- Write: http://127.0.0.1:8082
+- HAProxy Stats: http://127.0.0.1:8080/stats
 
-## API Reference
+---
 
-**⚠️ All requests require `X-Tenant-ID` header:** `tenant1` or `tenant2`
 
-### Write Service (Port 8082)
-
-#### Create a Book
-```bash
-curl -X POST http://localhost:8082/v1/books \
-  -H "Content-Type: application/json" \
-  -H "X-Tenant-ID: tenant1" \
-  -d '{
-    "title": "Effective Java",
-    "authorName": "Joshua Bloch",
-    "isbn": "978-0134685991",
-    "genre": "SCIFI",
-    "ratings": "THREE"
-  }'
+## 🏗️ Architecture
+```
+HAProxy (8080) → Read (8081) + Write (8082) → Elasticsearch
 ```
 
-#### Delete a Book by ID
-```bash
-curl -X DELETE http://localhost:8082/v1/books/1 \
-  -H "X-Tenant-ID: tenant1"
-```
+- **Blue:** read-service-blue + write-service-blue
+- **Green:** read-service-green + write-service-green
+- **Shared:** HAProxy + Elasticsearch (2 clusters)
 
-#### Delete All Books
-```bash
-curl -X DELETE http://localhost:8082/v1/books \
-  -H "X-Tenant-ID: tenant1"
-```
+---
 
-### Read Service (Port 8081)
-
-#### Get Book by ID
-```bash
-curl http://localhost:8081/v1/books/1 \
-  -H "X-Tenant-ID: tenant1"
-```
-
-#### Full-Text Search
-```bash
-curl "http://localhost:8081/v1/books/search?q=java" \
-  -H "X-Tenant-ID: tenant1"
-```
-
-#### Fuzzy Search (handles typos)
-```bash
-curl "http://localhost:8081/v1/books/fuzzysearch?approxTitle=efective" \
-  -H "X-Tenant-ID: tenant1"
-```
-
-#### Get Facets
-```bash
-curl "http://localhost:8081/v1/books/facets?text=java" \
-  -H "X-Tenant-ID: tenant1"
-```
-
-#### Faceted Search with Filters
-```bash
-curl "http://localhost:8081/v1/books/facetedsearch?text=java&genres=FICTION&ratings=THREE" \
-  -H "X-Tenant-ID: tenant1"
-```
-
-## API Endpoints
-
-### Write Service (8082)
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/v1/books` | Create a new book |
-| DELETE | `/v1/books/{id}` | Delete book by ID |
-| DELETE | `/v1/books` | Delete all books for tenant |
-
-### Read Service (8081)
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/v1/books/{id}` | Get book by ID (cached) |
-| GET | `/v1/books/search?q={query}` | Full-text search |
-| GET | `/v1/books/fuzzysearch?approxTitle={title}` | Fuzzy search (typo-tolerant) |
-| GET | `/v1/books/facets?text={query}` | Get facets (genres, ratings) |
-| GET | `/v1/books/facetedsearch?text={query}&genres={genres}&ratings={ratings}` | Search with filters |
-
-## Configuration
-
-### Elasticsearch Clusters
-- **tenant1:** http://localhost:9201
-- **tenant2:** http://localhost:9202
-
-### Application Profiles
-- `dev` - Development mode with debug logging
-- `prod` - Production mode with file-based logging
-
-### Rate Limiting
-Configured in `TenantRateLimitConfig.java`:
-- Default: 100,000 requests/second per tenant
-- Easily adjustable for different environments
-
-## Load Testing
-
-### High Throughput Read Test
-```bash
-cd distributed-search-read
-
-# Test with 100 requests/second
-RPS=100 DURATION=60 ./run-high-throughput-test.sh
-
-# Or use the standard load test (realistic user behavior)
-USERS=100 DURATION=60 ./run-load-test.sh
-```
-
-### High Throughput Write Test
-```bash
-cd distributed-search-write
-
-# Test with 50 requests/second
-RPS=50 DURATION=60 ./run-high-throughput-test.sh
-
-# Or use the standard load test
-USERS=50 DURATION=60 ./run-load-test.sh
-```
-
-### View Reports
-After running load tests, view detailed HTML reports:
-```bash
-# Find the latest report
-find distributed-search-read/target/gatling -name "index.html" | sort -r | head -1
-
-# Serve with HTTP server
-cd distributed-search-read/target/gatling/<report-directory>
-python3 -m http.server 8888
-```
-
-Then open: http://localhost:8888/index.html
-
-## Performance Benchmarks
-
-Based on high-throughput load tests:
-
-### Read Service
-- **Read Service:** [distributed-search-read/Read_LoadTest_Results.pdf](distributed-search-read/Read_LoadTest_Results.pdf)
-- **Throughput:** ~93 req/sec sustained (100 concurrent users)
-- **Mean Response Time:** 1ms (with Caffiene caching)
-- **95th Percentile:** 3ms
-- **Success Rate:** 100%
-
-### Write Service
-- **Write Service:** [distributed-search-write/Write_LoadTest_Results.pdf](distributed-search-write/Write_LoadTest_Results.pdf)
-- **Throughput:** ~46.5 req/sec sustained (50 concurrent users)
-- **Mean Response Time:** 9ms (Elasticsearch indexing)
-- **95th Percentile:** 14ms
-- **Success Rate:** 100%
-
-## Build & Test
-
-```bash
-# Build all modules
-mvn clean install -DskipTests
-
-# Run unit tests
-mvn clean test
-
-# Run integration tests
-mvn clean verify
-
-# Build specific module
-mvn clean install -pl distributed-search-read -am
-```
-
-## Health Checks
-
-Both services expose actuator endpoints:
-
-```bash
-# Read Service health
-curl http://localhost:8081/actuator/health
-
-# Write Service health
-curl http://localhost:8082/actuator/health
-```
-
-Health checks include:
-- Elasticsearch cluster connectivity for both tenants
-- Disk space
-- Application status
-
-## Technology Stack
-
-- **Spring Boot 3.x** - Application framework
-- **Elasticsearch 8.x** - Distributed search and analytics
-- **Caffeine** - Caching layer
-- **Bucket4j** - Rate limiting
-- **Gatling** - Load testing framework
-- **Swagger/OpenAPI** - API documentation
-- **Maven** - Build tool
-- **Docker Compose** - Local infrastructure
-
-## Project Structure
+## 📁 Project Structure
 
 ```
 distributed-search/
-├── distributed-search-common/        # Shared module
-│   ├── config/                       # Configuration classes
-│   ├── dto/                          # Data transfer objects
-│   ├── exception/                    # Exception handlers
-│   ├── filter/                       # Filters (tenant, rate limit, logging)
-│   ├── health/                       # Health indicators
-│   ├── model/                        # Domain models
-│   └── service/                      # Shared services
-├── distributed-search-read/          # Query service
-│   ├── controller/                   # REST controllers
-│   ├── service/                      # Business logic
-│   ├── src/test/scala/               # Gatling load tests
-│   └── LOAD_TESTING.md               # Load testing guide
-├── distributed-search-write/         # Command service
-│   ├── controller/                   # REST controllers
-│   ├── service/                      # Business logic
-│   ├── data/                         # Seed data loader
-│   ├── src/test/scala/               # Gatling load tests
-│   └── LOAD_TESTING.md               # Load testing guide
-├── docker-compose.yml                # Infrastructure setup
-└── pom.xml                           # Parent POM
+├── docker-compose.yml     # All configuration
+├── deploy.sh              # 3 commands
+├── smoke-tests.sh         # Testing
+└── README.md              # This file
 ```
 
-## Contributing
+### Check status
+```bash
+docker compose ps
+docker compose logs -f
+```
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Run tests: `mvn clean verify`
-5. Submit a pull request
+## 📚 API Documentation
+
+- Read: http://127.0.0.1:8081/swagger-ui/index.html
+- Write: http://127.0.0.1:8082/swagger-ui/index.html
+
+---
+
+## 📖 API Examples
+
+### Read Service
+
+**Health Check**
+```bash
+curl -4 http://127.0.0.1:8081/actuator/health
+```
+```json
+{
+  "status": "UP",
+  "components": {
+    "diskSpace": {"status": "UP"},
+    "multiElasticsearch": {
+      "status": "UP",
+      "details": {"tenant1": "UP", "tenant2": "UP"}
+    },
+    "ping": {"status": "UP"}
+  }
+}
+```
+
+**Search Books**
+```bash
+curl -4 http://127.0.0.1:8081/v1/books/search?q=DEMO-001 \
+  -H "X-Tenant-ID: tenant1"
+```
+```json
+{
+  "success": true,
+  "message": "Found 1 books matching query",
+  "data": {
+    "books": [{
+      "id": "DEMO-001",
+      "title": "Sample Book",
+      "authorName": "John Doe",
+      "isbn": "DEMO-001",
+      "genre": "FICTION"
+    }],
+    "totalResults": 1
+  }
+}
+```
+
+### Write Service
+
+**Health Check**
+```bash
+curl -4 http://127.0.0.1:8082/actuator/health
+```
+```json
+{
+  "status": "UP",
+  "components": {
+    "diskSpace": {"status": "UP"},
+    "multiElasticsearch": {
+      "status": "UP",
+      "details": {"tenant1": "UP", "tenant2": "UP"}
+    },
+    "ping": {"status": "UP"}
+  }
+}
+```
+
+**Create Book**
+```bash
+curl -4 -X POST http://127.0.0.1:8082/v1/books \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-ID: tenant1" \
+  -d '{
+    "isbn": "DEMO-001",
+    "title": "Sample Book",
+    "authorName": "John Doe",
+    "genre": "FICTION"
+  }'
+```
+```json
+{
+  "success": true,
+  "message": "Book created successfully",
+  "data": {
+    "isbn": "DEMO-001",
+    "title": "Sample Book",
+    "authorName": "John Doe",
+    "genre": "FICTION"
+  }
+}
+```
+
+**Delete Book**
+```bash
+curl -4 -X DELETE http://127.0.0.1:8082/v1/books/DEMO-001 \
+  -H "X-Tenant-ID: tenant1"
+```
+```json
+{
+  "success": true,
+  "message": "Book deleted successfully"
+}
+```
+
+---
+
+## 🚦 Tenant-Specific Rate Limiting
+
+The system implements per-tenant rate limiting to ensure fair resource usage across tenants. Each tenant has an independent rate limit of **20 requests per second**.
+
+### Rate Limit Configuration
+- **Limit:** 20 requests per second per tenant
+- **Scope:** Per tenant (isolated)
+- **Implementation:** Token bucket algorithm (Bucket4j)
+- **Response:** HTTP 429 (Too Many Requests)
+
+### Test Rate Limiting
+
+**Single tenant hitting rate limit:**
+```bash
+# Send rapid requests to exceed the limit (20+ requests in < 1 second)
+for i in {1..25}; do
+  curl -s -w "\nHTTP: %{http_code}\n" \
+    -4 "http://127.0.0.1:8081/v1/books/search?q=test" \
+    -H "X-Tenant-ID: tenant1"
+done
+```
+
+**Expected Response (after 20 requests):**
+```json
+{
+  "timestamp": [2026, 1, 20, 9, 22, 8, 690612065],
+  "status": 429,
+  "error": "Too Many Requests",
+  "message": "Rate limit exceeded for tenant: tenant1",
+  "errorCode": "RATE_LIMIT_EXCEEDED",
+  "path": "/v1/books/search",
+  "correlationId": "44912166-48c2-4123-98d8-7c27acf9e6a1"
+}
+```
+
+### Test Tenant Isolation for Rate Limits
+
+**Tenant 1 exceeds limit:**
+```bash
+# Exhaust tenant1's rate limit
+for i in {1..25}; do
+  curl -s -4 "http://127.0.0.1:8081/v1/books/search?q=test" \
+    -H "X-Tenant-ID: tenant1" > /dev/null
+done
+```
+
+**Tenant 2 still has full access (independent rate limit):**
+```bash
+# Tenant 2 should work fine despite tenant1 being rate limited
+curl -4 "http://127.0.0.1:8081/v1/books/search?q=test" \
+  -H "X-Tenant-ID: tenant2"
+```
+
+**Sample output showing successful tenant2 request:**
+```json
+{
+  "success": true,
+  "message": "Found 0 books matching query",
+  "data": {
+    "books": [],
+    "totalResults": 0
+  }
+}
+```
+
+### Rate Limit Features
+- ✅ **Per-tenant isolation:** Each tenant has independent rate limits
+- ✅ **Automatic reset:** Limits refresh every second
+- ✅ **Correlation ID tracking:** All rate limit errors include correlation IDs
+- ✅ **Exempted endpoints:** Health checks, Swagger UI, and static resources are not rate limited
+
+---
+
+## 🔒 Multi-Tenant Isolation Testing
+
+The system supports complete tenant isolation with separate Elasticsearch clusters.
+
+### Test Tenant Isolation
+
+**Step 1: Create a book in Tenant 1**
+```bash
+curl -4 -X POST http://127.0.0.1:8082/v1/books \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-ID: tenant1" \
+  -d '{
+    "isbn": "TENANT1-BOOK-001",
+    "title": "Tenant 1 Exclusive Book",
+    "authorName": "Alice Johnson",
+    "genre": "FICTION"
+  }'
+```
+
+**Step 2: Create a book in Tenant 2**
+```bash
+curl -4 -X POST http://127.0.0.1:8082/v1/books \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-ID: tenant2" \
+  -d '{
+    "isbn": "TENANT2-BOOK-001",
+    "title": "Tenant 2 Exclusive Book",
+    "authorName": "Bob Smith",
+    "genre": "MYSTERY"
+  }'
+```
+
+**Step 3: Search from Tenant 1 - Should only see Tenant 1 books**
+```bash
+# This will find the Tenant 1 book
+curl -4 "http://127.0.0.1:8081/v1/books/search?q=TENANT1-BOOK-001" \
+  -H "X-Tenant-ID: tenant1"
+
+# This will NOT find the Tenant 2 book (isolated)
+curl -4 "http://127.0.0.1:8081/v1/books/search?q=TENANT2-BOOK-001" \
+  -H "X-Tenant-ID: tenant1"
+```
+
+**Step 4: Search from Tenant 2 - Should only see Tenant 2 books**
+```bash
+# This will find the Tenant 2 book
+curl -4 "http://127.0.0.1:8081/v1/books/search?q=TENANT2-BOOK-001" \
+  -H "X-Tenant-ID: tenant2"
+
+# This will NOT find the Tenant 1 book (isolated)
+curl -4 "http://127.0.0.1:8081/v1/books/search?q=TENANT1-BOOK-001" \
+  -H "X-Tenant-ID: tenant2"
+```
+
+**Step 5: Verify complete isolation**
+```bash
+# Get all books from Tenant 1
+curl -4 "http://127.0.0.1:8081/v1/books/search?q=*" \
+  -H "X-Tenant-ID: tenant1" | jq '.data.totalResults'
+
+# Get all books from Tenant 2
+curl -4 "http://127.0.0.1:8081/v1/books/search?q=*" \
+  -H "X-Tenant-ID: tenant2" | jq '.data.totalResults'
+```
+
+### Clean Up Test Data
+```bash
+# Delete from Tenant 1
+curl -4 -X DELETE http://127.0.0.1:8082/v1/books/TENANT1-BOOK-001 \
+  -H "X-Tenant-ID: tenant1"
+
+# Delete from Tenant 2
+curl -4 -X DELETE http://127.0.0.1:8082/v1/books/TENANT2-BOOK-001 \
+  -H "X-Tenant-ID: tenant2"
+```
+
+### Valid Genre Values
+```
+FICTION, SCIFI, MYSTERY, ROMANCE
+```
+
+**Example with different genres:**
+```bash
+# SCIFI
+curl -4 -X POST http://127.0.0.1:8082/v1/books \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-ID: tenant1" \
+  -d '{"isbn": "SCI-001", "title": "Space Odyssey", "authorName": "Arthur C. Clarke", "genre": "SCIFI"}'
+
+# ROMANCE
+curl -4 -X POST http://127.0.0.1:8082/v1/books \
+  -H "Content-Type: application/json" \
+  -H "X-Tenant-ID: tenant2" \
+  -d '{"isbn": "ROM-001", "title": "Love Story", "authorName": "Erich Segal", "genre": "ROMANCE"}'
+```
+
+---

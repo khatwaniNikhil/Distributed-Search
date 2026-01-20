@@ -43,3 +43,13 @@ local.properties
 .loadpath
 
 logs/
+
+# Docker
+.env
+*.pid
+
+# Temporary files
+tmp_rovodev_*
+
+# Archive directory for backup files
+_archive/
