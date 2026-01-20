@@ -13,9 +13,10 @@ public interface SeedDataProvider {
     /**
      * Load seed books from the data source
      * 
+     * @param tenantId Tenant identifier for loading tenant-specific data
      * @return List of seed books
      */
-    List<SeedBook> loadSeedBooks();
+    List<SeedBook> loadSeedBooks(String tenantId);
     
     /**
      * Check if this provider supports the given data source

@@ -2,61 +2,23 @@
 
 ## 🚀 Quick Start
 
-### Start a specific environment:
-```bash
-./deploy.sh start blue     # Start blue environment
-./deploy.sh start green    # Start green environment (default)
-./deploy.sh start          # Start green environment
-```
-
-### Check deployment status:
-```bash
-./deploy.sh status         # Shows all services, health, and active environment
-```
-
-### Blue-green deployment (zero downtime):
-```bash
-./deploy.sh switch         # Switch between blue and green
-```
-
-### Stop all services:
-```bash
-./deploy.sh stop
-```
-
-**Services:**
-- Read: http://127.0.0.1:8081
-- Write: http://127.0.0.1:8082
-- HAProxy Stats: http://127.0.0.1:8080/stats
-
----
-
-
-## 🏗️ Architecture
-```
-HAProxy (8080) → Read (8081) + Write (8082) → Elasticsearch
-```
-
-- **Blue:** read-service-blue + write-service-blue
-- **Green:** read-service-green + write-service-green
-- **Shared:** HAProxy + Elasticsearch (2 clusters)
-
----
-
 ## 📁 Project Structure
 
 ```
 distributed-search/
-├── docker-compose.yml     # All configuration
-├── deploy.sh              # 3 commands
-├── smoke-tests.sh         # Testing
+├── deployment/            # Deployment configuration & scripts
+│   ├── docker-compose.yml # All service configuration
+│   ├── deploy.sh          # 3 commands (start, status, switch, stop)
+│   └── smoke-tests.sh     # Testing
 └── README.md              # This file
 ```
+## Start Service
+    docker compose up       # Starts es clusters and read write spring boot services
 
 ### Check status
 ```bash
-docker compose ps
-docker compose logs -f
+docker compose -f deployment/docker-compose.yml ps
+docker compose -f deployment/docker-compose.yml logs -f
 ```
 
 ## 📚 API Documentation
@@ -318,11 +280,6 @@ curl -4 -X DELETE http://127.0.0.1:8082/v1/books/TENANT2-BOOK-001 \
   -H "X-Tenant-ID: tenant2"
 ```
 
-### Valid Genre Values
-```
-FICTION, SCIFI, MYSTERY, ROMANCE
-```
-
 **Example with different genres:**
 ```bash
 # SCIFI
@@ -338,4 +295,17 @@ curl -4 -X POST http://127.0.0.1:8082/v1/books \
   -d '{"isbn": "ROM-001", "title": "Love Story", "authorName": "Erich Segal", "genre": "ROMANCE"}'
 ```
 
+---
+
+### Blue-green deployment (zero downtime):
+- Read: http://127.0.0.1:8081
+- Write: http://127.0.0.1:8082
+- HAProxy Stats: http://127.0.0.1:8080/stats
+
+---
+    ./deployment/deploy.sh start blue     # Start blue environment
+    ./deployment/deploy.sh start green    # Start green environment (default)
+    ./deployment/deploy.sh switch         # Switch between blue and green
+    ./deployment/deploy.sh status         # Shows all services, health, and active environment
+    ./deployment/deploy.sh stop
 ---

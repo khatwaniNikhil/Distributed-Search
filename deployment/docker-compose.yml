@@ -1,0 +1,219 @@
+# Unified Docker Compose for Distributed Search
+# Supports blue-green deployment using profiles
+#
+# Usage:
+#   Start blue environment:
+#     docker compose --profile blue up -d
+#
+#   Start green environment:
+#     docker compose --profile green up -d
+#
+#   Both environments (for zero-downtime deployment):
+#     docker compose --profile blue --profile green up -d
+
+services:
+  # ============================================
+  # HAPROXY LOAD BALANCER (Always Active)
+  # ============================================
+  haproxy:
+    image: haproxy:2.9-alpine
+    container_name: distributed-search-haproxy
+    ports:
+      - "8080:8080"  # HAProxy Stats
+      - "8081:8081"  # Read Service
+      - "8082:8082"  # Write Service
+    volumes:
+      - ../haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      - distributed_search_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8080/stats"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  # ============================================
+  # ELASTICSEARCH CLUSTER 1 - Tenant 1 (Always Active)
+  # ============================================
+  es01:
+    image: elasticsearch:8.11.3
+    container_name: distributed-search-es01
+    environment:
+      - discovery.type=single-node
+      - cluster.name=cluster-one
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    networks:
+      - distributed_search_network
+    volumes:
+      - es01_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================
+  # ELASTICSEARCH CLUSTER 2 - Tenant 2 (Always Active)
+  # ============================================
+  es02:
+    image: elasticsearch:8.11.3
+    container_name: distributed-search-es02
+    environment:
+      - discovery.type=single-node
+      - cluster.name=cluster-two
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    networks:
+      - distributed_search_network
+    volumes:
+      - es02_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================
+  # BLUE ENVIRONMENT - Read Service
+  # ============================================
+  read-service-blue:
+    build:
+      context: ..
+      dockerfile: distributed-search-read/Dockerfile
+    image: distributed-search-read:${VERSION:-latest}
+    container_name: distributed-search-read-blue
+    profiles: ["blue"]
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILE:-dev}
+      - es.cluster-one.uris=http://es01:9200
+      - es.cluster-two.uris=http://es02:9200
+      - server.port=8081
+      - DEPLOYMENT_ENV=blue
+    networks:
+      - distributed_search_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8081/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      - es01
+      - es02
+      - haproxy
+    restart: unless-stopped
+
+  # ============================================
+  # BLUE ENVIRONMENT - Write Service
+  # ============================================
+  write-service-blue:
+    build:
+      context: ..
+      dockerfile: distributed-search-write/Dockerfile
+    image: distributed-search-write:${VERSION:-latest}
+    container_name: distributed-search-write-blue
+    profiles: ["blue"]
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILE:-dev}
+      - es.cluster-one.uris=http://es01:9200
+      - es.cluster-two.uris=http://es02:9200
+      - server.port=8082
+      - seed-data.enabled=false
+      - DEPLOYMENT_ENV=blue
+    networks:
+      - distributed_search_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8082/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      - es01
+      - es02
+      - haproxy
+    restart: unless-stopped
+
+  # ============================================
+  # GREEN ENVIRONMENT - Read Service
+  # ============================================
+  read-service-green:
+    build:
+      context: ..
+      dockerfile: distributed-search-read/Dockerfile
+    image: distributed-search-read:${VERSION:-latest}
+    container_name: distributed-search-read-green
+    profiles: ["green"]
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILE:-dev}
+      - es.cluster-one.uris=http://es01:9200
+      - es.cluster-two.uris=http://es02:9200
+      - server.port=8081
+      - DEPLOYMENT_ENV=green
+    networks:
+      - distributed_search_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8081/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      - es01
+      - es02
+      - haproxy
+    restart: unless-stopped
+
+  # ============================================
+  # GREEN ENVIRONMENT - Write Service
+  # ============================================
+  write-service-green:
+    build:
+      context: ..
+      dockerfile: distributed-search-write/Dockerfile
+    image: distributed-search-write:${VERSION:-latest}
+    container_name: distributed-search-write-green
+    profiles: ["green"]
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILE:-dev}
+      - es.cluster-one.uris=http://es01:9200
+      - es.cluster-two.uris=http://es02:9200
+      - server.port=8082
+      - seed-data.enabled=false
+      - DEPLOYMENT_ENV=green
+    networks:
+      - distributed_search_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8082/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      - es01
+      - es02
+      - haproxy
+    restart: unless-stopped
+
+# ============================================
+# NETWORKS
+# ============================================
+networks:
+  distributed_search_network:
+    driver: bridge
+    driver_opts:
+      com.docker.network.enable_ipv6: "false"
+
+# ============================================
+# VOLUMES
+# ============================================
+volumes:
+  es01_data:
+    driver: local
+  es02_data:
+    driver: local

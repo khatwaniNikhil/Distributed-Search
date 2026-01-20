@@ -70,8 +70,8 @@ public class SeedDataService {
                 clearExistingData(tenantId);
             }
 
-            // Load seed books from provider
-            List<SeedBook> seedBooks = loadSeedBooks();
+            // Load seed books from provider (tenant-specific)
+            List<SeedBook> seedBooks = loadSeedBooks(tenantId);
             
             if (seedBooks.isEmpty()) {
                 log.warn("No seed books found to load for tenant: {}", tenantId);
@@ -177,16 +177,16 @@ public class SeedDataService {
     }
 
     /**
-     * Load seed books from configured data provider
+     * Load seed books from configured data provider (tenant-specific)
      */
-    private List<SeedBook> loadSeedBooks() {
+    private List<SeedBook> loadSeedBooks(String tenantId) {
         String dataSource = config.getDataSource();
         
         for (SeedDataProvider provider : dataProviders) {
             if (provider.supports(dataSource)) {
-                log.debug("Using provider {} for data source: {}", 
-                         provider.getClass().getSimpleName(), dataSource);
-                return provider.loadSeedBooks();
+                log.debug("Using provider {} for data source: {} and tenant: {}", 
+                         provider.getClass().getSimpleName(), dataSource, tenantId);
+                return provider.loadSeedBooks(tenantId);
             }
         }
 

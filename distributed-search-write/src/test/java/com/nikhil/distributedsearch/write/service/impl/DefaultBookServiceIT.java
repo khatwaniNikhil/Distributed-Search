@@ -126,6 +126,8 @@ public class DefaultBookServiceIT {
 
         // Delete should not throw exception
         bookService.deleteById(createdBookId);
+
+
     }
 
     private Book createBook(String title, String authorName, int publicationYear, String isbn) {

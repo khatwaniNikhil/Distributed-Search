@@ -25,46 +25,14 @@
   },
   {
     "id": "4",
-    "title": "Dune",
-    "authorName": "Frank Herbert",
-    "isbn": "978-0441172719",
-    "genre": "SCIFI",
-    "ratings": "THREE"
-  },
-  {
-    "id": "5",
-    "title": "The Hobbit",
-    "authorName": "J.R.R. Tolkien",
-    "isbn": "978-0547928227",
+    "title": "The Catcher in the Rye",
+    "authorName": "J.D. Salinger",
+    "isbn": "978-0316769488",
     "genre": "FICTION",
     "ratings": "THREE"
   },
   {
-    "id": "6",
-    "title": "Foundation",
-    "authorName": "Isaac Asimov",
-    "isbn": "978-0553293357",
-    "genre": "SCIFI",
-    "ratings": "THREE"
-  },
-  {
-    "id": "7",
-    "title": "Neuromancer",
-    "authorName": "William Gibson",
-    "isbn": "978-0441569595",
-    "genre": "SCIFI",
-    "ratings": "TWO"
-  },
-  {
-    "id": "8",
-    "title": "The Martian",
-    "authorName": "Andy Weir",
-    "isbn": "978-0553418026",
-    "genre": "SCIFI",
-    "ratings": "THREE"
-  },
-  {
-    "id": "9",
+    "id": "5",
     "title": "Pride and Prejudice",
     "authorName": "Jane Austen",
     "isbn": "978-0141439518",
@@ -72,11 +40,43 @@
     "ratings": "THREE"
   },
   {
-    "id": "10",
+    "id": "6",
+    "title": "The Lord of the Rings",
+    "authorName": "J.R.R. Tolkien",
+    "isbn": "978-0544003415",
+    "genre": "FICTION",
+    "ratings": "THREE"
+  },
+  {
+    "id": "7",
+    "title": "Animal Farm",
+    "authorName": "George Orwell",
+    "isbn": "978-0451526342",
+    "genre": "FICTION",
+    "ratings": "THREE"
+  },
+  {
+    "id": "8",
+    "title": "Brave New World",
+    "authorName": "Aldous Huxley",
+    "isbn": "978-0060850524",
+    "genre": "FICTION",
+    "ratings": "TWO"
+  },
+  {
+    "id": "9",
     "title": "The Da Vinci Code",
     "authorName": "Dan Brown",
     "isbn": "978-0307474278",
     "genre": "MYSTERY",
     "ratings": "TWO"
+  },
+  {
+    "id": "10",
+    "title": "Harry Potter and the Sorcerer's Stone",
+    "authorName": "J.K. Rowling",
+    "isbn": "978-0590353427",
+    "genre": "FICTION",
+    "ratings": "THREE"
   }
 ]

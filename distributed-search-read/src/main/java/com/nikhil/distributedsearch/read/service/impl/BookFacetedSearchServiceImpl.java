@@ -110,7 +110,7 @@ public class BookFacetedSearchServiceImpl implements BookFacetedSearchService {
         List<Query> queries = new ArrayList<>();
         
         addFilterIfPresent(queries, filters.get("genres"), FieldAttr.Book.GENRE_FIELD);
-        addFilterIfPresent(queries, filters.get("certificates"), FieldAttr.Book.RATINGS_FIELD);
+        addFilterIfPresent(queries, filters.get("ratings"), FieldAttr.Book.RATINGS_FIELD);
         
         return queries;
     }

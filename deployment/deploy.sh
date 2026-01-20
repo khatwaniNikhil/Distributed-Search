@@ -7,6 +7,10 @@ if [ "${1:-help}" != "status" ]; then
     set -e
 fi
 
+# Enable Docker BuildKit for improved caching and build performance
+export DOCKER_BUILDKIT=1
+export COMPOSE_DOCKER_CLI_BUILD=1
+
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -106,8 +110,6 @@ show_status() {
     # Infrastructure Services
     echo "📦 Infrastructure Services:"
     check_container_status "distributed-search-haproxy" "${YELLOW}"
-    check_container_status "distributed-search-es01" "${YELLOW}"
-    check_container_status "distributed-search-es02" "${YELLOW}"
     echo ""
     
     # Elasticsearch Health
@@ -176,20 +178,23 @@ case "${1:-help}" in
         
         if [ "$ENV" != "blue" ] && [ "$ENV" != "green" ]; then
             echo -e "${RED}Error: Environment must be 'blue' or 'green'${NC}"
-            echo "Usage: ./deploy.sh start [blue|green]"
+            echo "Usage: ./deployment/deploy.sh start [blue|green]"
             exit 1
         fi
         
         if [ "$ENV" = "blue" ]; then
             echo -e "🔵 Starting Distributed Search (${BLUE}blue${NC} environment)..."
-            docker compose --profile blue up -d --build
+            docker compose -f deployment/docker-compose.yml --profile blue up -d --build
         else
             echo -e "🟢 Starting Distributed Search (${GREEN}green${NC} environment)..."
-            docker compose --profile green up -d --build
+            docker compose -f deployment/docker-compose.yml --profile green up -d --build
         fi
         
         echo ""
         echo "⏳ Waiting for services to start..."
+        sleep 20
+        
+        echo "⏳ Waiting for health checks to complete..."
         sleep 10
         
         show_status
@@ -199,29 +204,29 @@ case "${1:-help}" in
         echo "🔄 Switching environments (zero downtime)..."
         
         # Start both environments
-        docker compose --profile blue --profile green up -d --build
+        docker compose -f deployment/docker-compose.yml --profile blue --profile green up -d --build
         
         # Wait for health
         echo "⏳ Waiting 30 seconds for health checks..."
         sleep 30
         
         # Run smoke tests
-        if [ -f "./smoke-tests.sh" ]; then
+        if [ -f "./deployment/smoke-tests.sh" ]; then
             echo "🧪 Running smoke tests..."
-            chmod +x ./smoke-tests.sh
-            ./smoke-tests.sh || echo "⚠️  Some tests failed, but continuing..."
+            chmod +x ./deployment/smoke-tests.sh
+            ./deployment/smoke-tests.sh || echo "⚠️  Some tests failed, but continuing..."
         fi
         
         # Determine which environment is active and switch
-        if docker compose ps | grep -q "read-service-green.*Up"; then
+        if docker compose -f deployment/docker-compose.yml ps | grep -q "read-service-green.*Up"; then
             echo "🔵 Switching to blue..."
-            docker compose stop read-service-green write-service-green
-            docker compose rm -f read-service-green write-service-green
+            docker compose -f deployment/docker-compose.yml stop read-service-green write-service-green
+            docker compose -f deployment/docker-compose.yml rm -f read-service-green write-service-green
             echo "✅ Blue is now active"
         else
             echo "🟢 Switching to green..."
-            docker compose stop read-service-blue write-service-blue
-            docker compose rm -f read-service-blue write-service-blue
+            docker compose -f deployment/docker-compose.yml stop read-service-blue write-service-blue
+            docker compose -f deployment/docker-compose.yml rm -f read-service-blue write-service-blue
             echo "✅ Green is now active"
         fi
         
@@ -231,7 +236,7 @@ case "${1:-help}" in
         
     stop)
         echo "🛑 Stopping all services..."
-        docker compose --profile blue --profile green --profile simple down
+        docker compose -f deployment/docker-compose.yml --profile blue --profile green down
         echo "✅ Stopped"
         ;;
     
@@ -242,7 +247,7 @@ case "${1:-help}" in
     *)
         echo "Enhanced Blue-Green Deployment"
         echo ""
-        echo "Usage: ./deploy.sh [COMMAND] [OPTIONS]"
+        echo "Usage: ./deployment/deploy.sh [COMMAND] [OPTIONS]"
         echo ""
         echo "Commands:"
         echo "  start [blue|green]  - Start specific environment (default: green)"
@@ -251,11 +256,11 @@ case "${1:-help}" in
         echo "  status              - Show current deployment status"
         echo ""
         echo "Examples:"
-        echo "  ./deploy.sh start blue    # Start blue environment"
-        echo "  ./deploy.sh start green   # Start green environment"
-        echo "  ./deploy.sh start         # Start green environment (default)"
-        echo "  ./deploy.sh switch        # Switch active environment"
-        echo "  ./deploy.sh status        # Check status"
-        echo "  ./deploy.sh stop          # Stop all services"
+        echo "  ./deployment/deploy.sh start blue    # Start blue environment"
+        echo "  ./deployment/deploy.sh start green   # Start green environment"
+        echo "  ./deployment/deploy.sh start         # Start green environment (default)"
+        echo "  ./deployment/deploy.sh switch        # Switch active environment"
+        echo "  ./deployment/deploy.sh status        # Check status"
+        echo "  ./deployment/deploy.sh stop          # Stop all services"
         ;;
 esac

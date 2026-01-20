@@ -400,7 +400,8 @@
     </div>
 
     <script>
-        const API_BASE = 'http://localhost:8081/v1/books';
+        // Use the same host as the page is served from
+        const API_BASE = `${window.location.protocol}//${window.location.host}/v1/books`;
         
         let selectedGenres = [];
         let selectedRatings = [];
@@ -432,7 +433,21 @@
         async function loadFacets() {
             try {
                 const tenantId = getSelectedTenant();
-                const response = await fetch(`${API_BASE}/facets?text=${encodeURIComponent(currentQuery)}`, {
+                
+                // Build query parameters
+                let url = `${API_BASE}/facets?text=${encodeURIComponent(currentQuery)}`;
+                
+                // Add genre filters
+                selectedGenres.forEach(genre => {
+                    url += `&genres=${encodeURIComponent(genre)}`;
+                });
+                
+                // Add rating filters
+                selectedRatings.forEach(rating => {
+                    url += `&ratings=${encodeURIComponent(rating)}`;
+                });
+                
+                const response = await fetch(url, {
                     headers: {
                         'X-Tenant-ID': tenantId
                     }
@@ -562,8 +577,20 @@
                 let books = [];
                 
                 if (searchType === 'fuzzy') {
-                    // Fuzzy search
-                    const response = await fetch(`${API_BASE}/fuzzysearch?approxTitle=${encodeURIComponent(currentQuery)}`, {
+                    // Fuzzy search with filters
+                    let url = `${API_BASE}/fuzzysearch?approxTitle=${encodeURIComponent(currentQuery)}`;
+                    
+                    // Add genre filters
+                    selectedGenres.forEach(genre => {
+                        url += `&genres=${encodeURIComponent(genre)}`;
+                    });
+                    
+                    // Add rating filters
+                    selectedRatings.forEach(rating => {
+                        url += `&ratings=${encodeURIComponent(rating)}`;
+                    });
+                    
+                    const response = await fetch(url, {
                         headers: {
                             'X-Tenant-ID': tenantId
                         }
@@ -574,8 +601,20 @@
                     const data = await response.json();
                     books = data.data.books || [];
                 } else {
-                    // Full text search (default)
-                    const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(currentQuery)}`, {
+                    // Full text search with filters
+                    let url = `${API_BASE}/search?q=${encodeURIComponent(currentQuery)}`;
+                    
+                    // Add genre filters
+                    selectedGenres.forEach(genre => {
+                        url += `&genres=${encodeURIComponent(genre)}`;
+                    });
+                    
+                    // Add rating filters
+                    selectedRatings.forEach(rating => {
+                        url += `&ratings=${encodeURIComponent(rating)}`;
+                    });
+                    
+                    const response = await fetch(url, {
                         headers: {
                             'X-Tenant-ID': tenantId
                         }
@@ -587,11 +626,9 @@
                     books = data.data.books || [];
                 }
                 
-                // Client-side filtering by facets
-                books = filterBooksByFacets(books);
-                
+                // Server-side filtering is now handling facets, no need for client-side filtering
                 renderResults(books, currentQuery);
-                loadFacets(); // Reload facets after search
+                loadFacets(); // Reload facets after search to update counts
             } catch (error) {
                 console.error('Search error:', error);
                 resultsDiv.innerHTML = `<div class="error">Error: ${error.message}</div>`;
@@ -599,21 +636,6 @@
             }
         }
 
-        function filterBooksByFacets(books) {
-            return books.filter(book => {
-                // Filter by genre
-                if (selectedGenres.length > 0 && !selectedGenres.includes(book.genre)) {
-                    return false;
-                }
-                
-                // Filter by ratings
-                if (selectedRatings.length > 0 && !selectedRatings.includes(book.ratings)) {
-                    return false;
-                }
-                
-                return true;
-            });
-        }
 
         function renderResults(books, query) {
             const resultsDiv = document.getElementById('results');

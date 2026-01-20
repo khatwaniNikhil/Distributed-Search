@@ -60,10 +60,15 @@ public class BookQueryController {
      * Returns: JSON response with list of books and search metadata
      */
     @GetMapping("/search")
-    public ResponseEntity<ApiResponse<BookSearchResponse>> searchBooks(@RequestParam("q") String q) {
-        log.debug("Search request with query: {}", q);
+    public ResponseEntity<ApiResponse<BookSearchResponse>> searchBooks(
+            @RequestParam("q") String q,
+            @RequestParam(value = "genres", required = false) List<String> genres,
+            @RequestParam(value = "ratings", required = false) List<String> ratings) {
+        log.debug("Search request with query: {}, genres: {}, ratings: {}", q, genres, ratings);
         
-        List<Book> books = bookQueryService.searchBooks(q);
+        List<Book> books = bookQueryService.searchBooks(q, 
+                genres != null ? genres : new ArrayList<>(), 
+                ratings != null ? ratings : new ArrayList<>());
         
         List<BookResponse> bookResponses = books.stream()
                 .map(BookResponse::fromBook)
@@ -85,11 +90,17 @@ public class BookQueryController {
      * Returns: JSON response with list of books and search metadata
      */
     @GetMapping("/fuzzysearch")
-    public ResponseEntity<ApiResponse<BookSearchResponse>> fuzzySearch(@RequestParam("approxTitle") String approxTitle) 
+    public ResponseEntity<ApiResponse<BookSearchResponse>> fuzzySearch(
+            @RequestParam("approxTitle") String approxTitle,
+            @RequestParam(value = "genres", required = false) List<String> genres,
+            @RequestParam(value = "ratings", required = false) List<String> ratings) 
             throws IOException {
-        log.debug("Fuzzy search request with approxTitle: {}", approxTitle);
+        log.debug("Fuzzy search request with approxTitle: {}, genres: {}, ratings: {}", 
+                  approxTitle, genres, ratings);
         
-        SearchResponse<Book> searchResponse = bookQueryService.fuzzySearch(approxTitle);
+        SearchResponse<Book> searchResponse = bookQueryService.fuzzySearch(approxTitle,
+                genres != null ? genres : new ArrayList<>(), 
+                ratings != null ? ratings : new ArrayList<>());
         List<Hit<Book>> hitList = searchResponse.hits().hits();
         
         List<BookResponse> bookResponses = hitList.stream()

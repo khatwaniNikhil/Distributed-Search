@@ -16,23 +16,11 @@ public class SearchDTO {
 
     private int size = 15;
 
-    //Represents the relevance score of the last document in the current result set.
-    private Object searchAfterScore;
-
-    // Represents a unique identifier (often _id) of the last document in the current result set.
-    private Long searchAfterCode;
-
     @Singular
     private List<String> ratings;
 
     @Singular
     private List<String> genres;
-
-
-    public List<FieldValue> getSearchAfter() {
-        return Objects.nonNull(searchAfterCode) && Objects.nonNull(searchAfterScore) ? List.of(FieldValue.of(searchAfterScore.toString()), FieldValue.of(searchAfterCode.toString())) :
-                Collections.emptyList();
-    }
 
     public Map<String, List<String>> getMapFilters() {
         return new HashMap<>() {{

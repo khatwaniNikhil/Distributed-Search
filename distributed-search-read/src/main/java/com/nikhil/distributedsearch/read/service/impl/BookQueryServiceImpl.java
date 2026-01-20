@@ -89,8 +89,9 @@ public class BookQueryServiceImpl implements BookQueryService {
         
         try {
             ElasticsearchClient client = elasticsearchClientProvider.getClient(tenantId);
+            // Use isbn.keyword for exact match since ISBN is a keyword field
             Query termQuery = TermQuery.of(t -> t
-                    .field("isbn")
+                    .field("isbn.keyword")
                     .value(isbn)
             )._toQuery();
 
@@ -121,18 +122,68 @@ public class BookQueryServiceImpl implements BookQueryService {
 
     @Override
     public List<Book> searchBooks(String text) {
+        return searchBooks(text, Collections.emptyList(), Collections.emptyList());
+    }
+
+    @Override
+    public List<Book> searchBooks(String text, List<String> genres, List<String> ratings) {
         String tenantId = TenantContext.getCurrentTenant();
-        log.debug("Searching books with query: '{}' for tenant: {}", text, tenantId);
+        log.debug("Searching books with query: '{}', genres: {}, ratings: {} for tenant: {}", 
+                  text, genres, ratings, tenantId);
         
         try {
             ElasticsearchClient client = elasticsearchClientProvider.getClient(tenantId);
-            Query simpleQueryStringQuery = SimpleQueryStringQuery.of(sq -> sq
-                            .query(text)
-            )._toQuery();
+            
+            // Build the main query - use match_all if text is empty, otherwise use multi_match
+            Query textQuery;
+            if (isEmpty(text)) {
+                // Empty text = match all documents
+                textQuery = Query.of(q -> q.matchAll(m -> m));
+            } else {
+                // Search in title and author fields with boosting
+                textQuery = Query.of(q -> q.multiMatch(m -> m
+                        .fields(FieldAttr.Book.TITLE_FIELD + "^10", FieldAttr.Book.AUTHOR_FIELD + "^5")
+                        .query(text)
+                        .operator(Operator.Or)
+                ));
+            }
+
+            // Build filter queries
+            List<Query> filterQueries = new ArrayList<>();
+            if (genres != null && !genres.isEmpty()) {
+                List<FieldValue> genreValues = genres.stream()
+                        .map(FieldValue::of)
+                        .collect(Collectors.toList());
+                filterQueries.add(Query.of(q -> q.terms(t -> t
+                        .field(FieldAttr.Book.GENRE_FIELD)
+                        .terms(tf -> tf.value(genreValues))
+                )));
+            }
+            
+            if (ratings != null && !ratings.isEmpty()) {
+                List<FieldValue> ratingValues = ratings.stream()
+                        .map(FieldValue::of)
+                        .collect(Collectors.toList());
+                filterQueries.add(Query.of(q -> q.terms(t -> t
+                        .field(FieldAttr.Book.RATINGS_FIELD)
+                        .terms(tf -> tf.value(ratingValues))
+                )));
+            }
+
+            // Combine text query with filters using bool query
+            Query finalQuery;
+            if (!filterQueries.isEmpty()) {
+                finalQuery = Query.of(q -> q.bool(b -> b
+                        .must(textQuery)
+                        .filter(filterQueries)
+                ));
+            } else {
+                finalQuery = textQuery;
+            }
 
             SearchRequest searchRequest = SearchRequest.of(sr -> sr
                     .index(index)
-                    .query(simpleQueryStringQuery)
+                    .query(finalQuery)
             );
 
             SearchResponse<Book> response = client.search(searchRequest, Book.class);
@@ -146,7 +197,8 @@ public class BookQueryServiceImpl implements BookQueryService {
                 }
             }
             
-            log.debug("Found {} books for query: '{}' in tenant: {}", books.size(), text, tenantId);
+            log.debug("Found {} books for query: '{}' with filters in tenant: {}", 
+                      books.size(), text, tenantId);
             return books;
             
         } catch (IOException e) {
@@ -159,15 +211,54 @@ public class BookQueryServiceImpl implements BookQueryService {
 
     @Override
     public SearchResponse<Book> fuzzySearch(String approximateBookTitle) throws IOException {
+        return fuzzySearch(approximateBookTitle, Collections.emptyList(), Collections.emptyList());
+    }
+
+    @Override
+    public SearchResponse<Book> fuzzySearch(String approximateBookTitle, List<String> genres, List<String> ratings) throws IOException {
         String tenantId = TenantContext.getCurrentTenant();
-        log.debug("Fuzzy searching books with title: '{}' for tenant: {}", approximateBookTitle, tenantId);
+        log.debug("Fuzzy searching books with title: '{}', genres: {}, ratings: {} for tenant: {}", 
+                  approximateBookTitle, genres, ratings, tenantId);
         
         ElasticsearchClient client = elasticsearchClientProvider.getClient(tenantId);
-        Query query = createFuzzySearchQuery(approximateBookTitle);
+        Query textQuery = createFuzzySearchQuery(approximateBookTitle);
+
+        // Build filter queries
+        List<Query> filterQueries = new ArrayList<>();
+        if (genres != null && !genres.isEmpty()) {
+            List<FieldValue> genreValues = genres.stream()
+                    .map(FieldValue::of)
+                    .collect(Collectors.toList());
+            filterQueries.add(Query.of(q -> q.terms(t -> t
+                    .field(FieldAttr.Book.GENRE_FIELD)
+                    .terms(tf -> tf.value(genreValues))
+            )));
+        }
+        
+        if (ratings != null && !ratings.isEmpty()) {
+            List<FieldValue> ratingValues = ratings.stream()
+                    .map(FieldValue::of)
+                    .collect(Collectors.toList());
+            filterQueries.add(Query.of(q -> q.terms(t -> t
+                    .field(FieldAttr.Book.RATINGS_FIELD)
+                    .terms(tf -> tf.value(ratingValues))
+            )));
+        }
+
+        // Combine text query with filters using bool query
+        Query finalQuery;
+        if (!filterQueries.isEmpty()) {
+            finalQuery = Query.of(q -> q.bool(b -> b
+                    .must(textQuery)
+                    .filter(filterQueries)
+            ));
+        } else {
+            finalQuery = textQuery;
+        }
 
         SearchResponse<Book> response = client.search(s -> s
                 .index(index)
-                .query(query), 
+                .query(finalQuery), 
             Book.class);
 
         return response;

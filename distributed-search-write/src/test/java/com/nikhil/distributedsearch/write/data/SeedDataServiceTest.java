@@ -30,7 +30,7 @@ class SeedDataServiceTest {
         assertTrue(provider.supports("default"));
         assertTrue(provider.supports(null));
         
-        List<SeedBook> books = provider.loadSeedBooks();
+        List<SeedBook> books = provider.loadSeedBooks("tenant1");
         
         // Then
         assertNotNull(books);
@@ -151,7 +151,7 @@ class SeedDataServiceTest {
         provider.supports("default");
         
         // When
-        List<SeedBook> books = provider.loadSeedBooks();
+        List<SeedBook> books = provider.loadSeedBooks("tenant1");
         
         // Then
         assertNotNull(books);
@@ -178,11 +178,11 @@ class SeedDataServiceTest {
         
         // When - load from JSON file
         provider.supports("classpath:seed-data/books.json");
-        List<SeedBook> books = provider.loadSeedBooks();
+        List<SeedBook> books = provider.loadSeedBooks("tenant1");
         
         // Then
         assertNotNull(books);
-        assertEquals(10, books.size()); // books.json has 10 books
+        assertEquals(10, books.size()); // books-tenant1.json has 10 books
     }
     
     @Test
@@ -195,10 +195,10 @@ class SeedDataServiceTest {
         
         // When - try to load non-existent file
         provider.supports("classpath:non-existent-file.json");
-        List<SeedBook> books = provider.loadSeedBooks();
+        List<SeedBook> books = provider.loadSeedBooks("tenant999");  // Non-existent tenant
         
-        // Then - falls back to default data
+        // Then - returns empty list on error (safe behavior)
         assertNotNull(books);
-        assertEquals(10, books.size()); // Default data has 10 books
+        assertEquals(0, books.size()); // Empty list when file not found
     }
 }

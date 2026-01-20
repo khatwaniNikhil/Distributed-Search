@@ -1,23 +1,32 @@
 # Multi-stage build for Write Service
+# syntax=docker/dockerfile:1.4
 FROM maven:3.9.5-eclipse-temurin-17-alpine AS builder
 
 WORKDIR /app
 
-# Copy parent pom and all module poms
+# Copy parent pom and all module poms first (these change less frequently)
 COPY pom.xml .
 COPY distributed-search-common/pom.xml ./distributed-search-common/
 COPY distributed-search-read/pom.xml ./distributed-search-read/
 COPY distributed-search-write/pom.xml ./distributed-search-write/
 
-# Download dependencies
-RUN mvn dependency:go-offline -B -pl distributed-search-write -am
+# Create dummy source directories to satisfy Maven structure
+RUN mkdir -p distributed-search-common/src/main/java && \
+    mkdir -p distributed-search-write/src/main/java
 
-# Copy source code
+# Download dependencies using cache mount (this layer will be cached if POMs don't change)
+# BuildKit cache mount keeps the .m2 repository between builds
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn dependency:go-offline -B -pl distributed-search-write -am || true && \
+    mvn dependency:resolve-plugins -B -pl distributed-search-write -am || true
+
+# Now copy source code (changes frequently, but won't invalidate dependency cache)
 COPY distributed-search-common/src ./distributed-search-common/src
 COPY distributed-search-write/src ./distributed-search-write/src
 
-# Build the application
-RUN mvn clean package -DskipTests -pl distributed-search-write -am
+# Build the application using cache mount
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn clean package -DskipTests -pl distributed-search-write -am
 
 # Runtime stage
 FROM eclipse-temurin:17-jre-alpine
