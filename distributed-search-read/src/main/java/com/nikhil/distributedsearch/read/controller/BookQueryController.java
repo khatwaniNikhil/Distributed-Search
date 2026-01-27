@@ -122,11 +122,15 @@ public class BookQueryController {
     @GetMapping("/facets")
     public ResponseEntity<Map<String, List<FacetsDTO>>> getFacets(
             @RequestParam(value = "text", required = false, defaultValue = "") String text,
+            @RequestParam(value = "approxTitle", required = false, defaultValue = "") String approxTitle,
             @RequestParam(value = "genres", required = false) List<String> genres,
             @RequestParam(value = "ratings", required = false) List<String> ratings) throws IOException {
         
         SearchDTO searchDTO = new SearchDTO();
-        searchDTO.setText(text);
+        // Use approxTitle if provided, otherwise use text
+        String searchText = !approxTitle.isEmpty() ? approxTitle : text;
+        searchDTO.setText(searchText);
+        searchDTO.setUseFuzzy(!approxTitle.isEmpty()); // Set fuzzy flag if approxTitle is used
         searchDTO.setGenres(genres != null ? genres : new ArrayList<>());
         searchDTO.setRatings(ratings != null ? ratings : new ArrayList<>());
         

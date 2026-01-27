@@ -61,6 +61,13 @@ public class TenantRateLimitingFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws ServletException, IOException {
 
+        // Allow OPTIONS requests for CORS preflight without rate limiting
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            log.debug("Allowing OPTIONS request for CORS preflight: {}", request.getRequestURI());
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         // Fixed: Use "X-Tenant-ID" to match TenantValidationFilter
         // Note: TenantValidationFilter already validated this header, so it's guaranteed to exist
         String tenantId = request.getHeader("X-Tenant-ID");

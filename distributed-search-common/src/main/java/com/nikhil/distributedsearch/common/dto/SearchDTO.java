@@ -1,10 +1,12 @@
 package com.nikhil.distributedsearch.common.dto;
 
-import co.elastic.clients.elasticsearch._types.FieldValue;
 import lombok.*;
 import org.springframework.util.CollectionUtils;
 
-import java.util.*;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Getter
 @Setter
@@ -15,6 +17,8 @@ public class SearchDTO {
     private String text;
 
     private int size = 15;
+    
+    private boolean useFuzzy = false;
 
     @Singular
     private List<String> ratings;

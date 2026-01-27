@@ -14,6 +14,7 @@ import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.RequestMethod;
 
 /**
  * REST controller for book command/write operations.
@@ -51,6 +52,19 @@ public class BookCommandController {
         response.setCorrelationId(MDC.get("correlationId"));
         
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /**
+     * Handle OPTIONS preflight requests for CORS
+     */
+    @RequestMapping(method = RequestMethod.OPTIONS, value = {"", "/{id}"})
+    public ResponseEntity<?> handleOptions(@PathVariable(value = "id", required = false) String id) {
+        log.debug("OPTIONS request for book with id: {}", id);
+        return ResponseEntity.ok()
+                .header("Access-Control-Allow-Origin", "*")
+                .header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+                .header("Access-Control-Allow-Headers", "*")
+                .build();
     }
 
     /**

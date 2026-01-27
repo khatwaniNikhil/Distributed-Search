@@ -54,8 +54,16 @@ public class TenantValidationFilter extends OncePerRequestFilter {
         
         String tenantID = request.getHeader("X-Tenant-ID");
         String path = request.getRequestURI();
+        String method = request.getMethod();
         
-        log.debug("Validating tenant for request: {} {}", request.getMethod(), path);
+        log.debug("Validating tenant for request: {} {}", method, path);
+        
+        // Allow OPTIONS requests for CORS preflight without tenant validation
+        if ("OPTIONS".equalsIgnoreCase(method)) {
+            log.debug("Allowing OPTIONS request for CORS preflight: {}", path);
+            filterChain.doFilter(request, response);
+            return;
+        }
         
         try {
             // Check 1: Missing TenantID

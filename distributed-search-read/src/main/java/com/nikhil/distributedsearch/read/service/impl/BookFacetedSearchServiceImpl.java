@@ -83,12 +83,12 @@ public class BookFacetedSearchServiceImpl implements BookFacetedSearchService {
         return SearchRequest.of(s -> s
                 .index(index)
                 .size(0)  // Only need aggregations, not documents
-                .query(buildQuery(searchDTO.getText(), searchDTO.getMapFilters()))
+                .query(buildQuery(searchDTO.getText(), searchDTO.getMapFilters(), searchDTO.isUseFuzzy()))
                 .aggregations(aggregations)
         );
     }
 
-    private Query buildQuery(String searchText, Map<String, List<String>> filters) {
+    private Query buildQuery(String searchText, Map<String, List<String>> filters, boolean useFuzzy) {
         List<Query> filterQueries = buildFilterQueries(filters);
         
         if (isEmpty(searchText)) {
@@ -98,9 +98,10 @@ public class BookFacetedSearchServiceImpl implements BookFacetedSearchService {
                     .filter(filterQueries)
             )));
         } else {
-            // Multi-field search with filters
+            // Multi-field search or fuzzy search with filters
+            Query searchQuery = useFuzzy ? buildFuzzyQuery(searchText) : buildMultiMatchQuery(searchText);
             return Query.of(q -> q.bool(BoolQuery.of(bq -> bq
-                    .must(buildMultiMatchQuery(searchText))
+                    .must(searchQuery)
                     .filter(filterQueries)
             )));
         }
@@ -140,5 +141,31 @@ public class BookFacetedSearchServiceImpl implements BookFacetedSearchService {
                 .operator(Operator.Or)
                 .query(searchText)
         )));
+    }
+
+    private Query buildFuzzyQuery(String searchText) {
+        // Use the same fuzzy query logic as BookQueryServiceImpl for consistency
+        // Combination of queries for better fuzzy matching:
+        // 1. match_phrase_prefix for prefix matching (handles short queries like "a")
+        // 2. match with fuzziness for typo tolerance
+        // 3. wildcard for partial word matching
+        return Query.of(q -> q.bool(b -> b
+                .should(s -> s.matchPhrasePrefix(m -> m
+                        .field("title")
+                        .query(searchText)
+                        .maxExpansions(10)
+                ))
+                .should(s -> s.match(m -> m
+                        .field("title")
+                        .query(searchText)
+                        .fuzziness("AUTO")
+                ))
+                .should(s -> s.wildcard(w -> w
+                        .field("title")
+                        .value("*" + searchText.toLowerCase() + "*")
+                        .caseInsensitive(true)
+                ))
+                .minimumShouldMatch("1")
+        ));
     }
 }

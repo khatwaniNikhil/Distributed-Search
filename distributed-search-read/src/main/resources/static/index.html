@@ -223,6 +223,7 @@
             padding: 16px;
             border-bottom: 1px solid #eee;
             transition: background 0.2s;
+            cursor: pointer;
         }
 
         .book-item:last-child {
@@ -231,6 +232,12 @@
 
         .book-item:hover {
             background: #f8f9fa;
+        }
+
+        .book-link {
+            text-decoration: none;
+            color: inherit;
+            display: block;
         }
 
         .book-title {
@@ -250,6 +257,34 @@
             display: flex;
             gap: 15px;
             font-size: 13px;
+            align-items: center;
+        }
+
+        .book-actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-delete {
+            padding: 6px 12px;
+            font-size: 12px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-weight: 500;
+        }
+
+        .btn-delete:hover {
+            background: #c0392b;
+        }
+
+        .btn-delete:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
         }
 
         .book-badge {
@@ -334,9 +369,152 @@
                 position: static;
             }
         }
+
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background-color: #fff;
+            margin: 10% auto;
+            padding: 0;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            animation: slideDown 0.3s;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            padding: 20px;
+            background: #3498db;
+            color: white;
+            border-radius: 8px 8px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .modal-close {
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            line-height: 30px;
+            text-align: center;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .modal-close:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-row {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .modal-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .modal-label {
+            font-weight: 600;
+            color: #555;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .modal-value {
+            font-size: 16px;
+            color: #333;
+        }
+
+        .modal-footer {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-radius: 0 0 8px 8px;
+            text-align: right;
+        }
+
+        .modal-button {
+            padding: 10px 20px;
+            font-size: 14px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .modal-button:hover {
+            background: #2980b9;
+        }
     </style>
 </head>
 <body>
+    <!-- Modal for book details -->
+    <div id="bookModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">📖 Book Details</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Book details will be inserted here -->
+            </div>
+            <div class="modal-footer">
+                <button class="modal-button" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
     <header>
         <div class="container">
             <h1>📚 Book Search</h1>
@@ -433,9 +611,17 @@
         async function loadFacets() {
             try {
                 const tenantId = getSelectedTenant();
+                const searchType = getSearchType();
                 
-                // Build query parameters
-                let url = `${API_BASE}/facets?text=${encodeURIComponent(currentQuery)}`;
+                // Build query parameters based on search type
+                let url;
+                if (searchType === 'fuzzy') {
+                    // For fuzzy search, use approxTitle parameter
+                    url = `${API_BASE}/facets?approxTitle=${encodeURIComponent(currentQuery)}`;
+                } else {
+                    // For full-text search, use text parameter
+                    url = `${API_BASE}/facets?text=${encodeURIComponent(currentQuery)}`;
+                }
                 
                 // Add genre filters
                 selectedGenres.forEach(genre => {
@@ -558,12 +744,7 @@
             
             currentQuery = searchInput.value.trim();
             
-            // Only allow search if user has entered some text
-            if (!currentQuery) {
-                return;
-            }
-            
-            // Show content wrapper once user performs a search with text
+            // Show content wrapper when search is performed (even with empty query)
             const contentWrapper = document.getElementById('contentWrapper');
             contentWrapper.classList.remove('hidden');
             
@@ -578,30 +759,56 @@
                 
                 if (searchType === 'fuzzy') {
                     // Fuzzy search with filters
-                    let url = `${API_BASE}/fuzzysearch?approxTitle=${encodeURIComponent(currentQuery)}`;
-                    
-                    // Add genre filters
-                    selectedGenres.forEach(genre => {
-                        url += `&genres=${encodeURIComponent(genre)}`;
-                    });
-                    
-                    // Add rating filters
-                    selectedRatings.forEach(rating => {
-                        url += `&ratings=${encodeURIComponent(rating)}`;
-                    });
-                    
-                    const response = await fetch(url, {
-                        headers: {
-                            'X-Tenant-ID': tenantId
-                        }
-                    });
-                    
-                    if (!response.ok) throw new Error('Fuzzy search failed');
-                    
-                    const data = await response.json();
-                    books = data.data.books || [];
+                    // Note: Empty query with fuzzy search doesn't make sense, fall back to full-text
+                    if (currentQuery === '') {
+                        let url = `${API_BASE}/search?q=`;
+                        
+                        // Add genre filters
+                        selectedGenres.forEach(genre => {
+                            url += `&genres=${encodeURIComponent(genre)}`;
+                        });
+                        
+                        // Add rating filters
+                        selectedRatings.forEach(rating => {
+                            url += `&ratings=${encodeURIComponent(rating)}`;
+                        });
+                        
+                        const response = await fetch(url, {
+                            headers: {
+                                'X-Tenant-ID': tenantId
+                            }
+                        });
+                        
+                        if (!response.ok) throw new Error('Search failed');
+                        
+                        const data = await response.json();
+                        books = data.data.books || [];
+                    } else {
+                        let url = `${API_BASE}/fuzzysearch?approxTitle=${encodeURIComponent(currentQuery)}`;
+                        
+                        // Add genre filters
+                        selectedGenres.forEach(genre => {
+                            url += `&genres=${encodeURIComponent(genre)}`;
+                        });
+                        
+                        // Add rating filters
+                        selectedRatings.forEach(rating => {
+                            url += `&ratings=${encodeURIComponent(rating)}`;
+                        });
+                        
+                        const response = await fetch(url, {
+                            headers: {
+                                'X-Tenant-ID': tenantId
+                            }
+                        });
+                        
+                        if (!response.ok) throw new Error('Fuzzy search failed');
+                        
+                        const data = await response.json();
+                        books = data.data.books || [];
+                    }
                 } else {
-                    // Full text search with filters
+                    // Full text search with filters (works with empty query)
                     let url = `${API_BASE}/search?q=${encodeURIComponent(currentQuery)}`;
                     
                     // Add genre filters
@@ -652,16 +859,28 @@
                 return;
             }
             
-            resultsCount.textContent = `Found ${books.length} book${books.length !== 1 ? 's' : ''}`;
+            // Show appropriate message based on whether there's a search query
+            if (query) {
+                resultsCount.textContent = `Found ${books.length} book${books.length !== 1 ? 's' : ''} for "${query}"`;
+            } else {
+                resultsCount.textContent = `Showing all ${books.length} book${books.length !== 1 ? 's' : ''}`;
+            }
             
             resultsDiv.innerHTML = books.map(book => `
                 <div class="book-item">
-                    <div class="book-title">${escapeHtml(book.title)}</div>
-                    <div class="book-author">by ${escapeHtml(book.authorName)}</div>
-                    <div class="book-meta">
-                        <span class="book-badge genre-badge">${formatFacetName(book.genre)}</span>
-                        <span class="book-badge rating-badge">${formatRating(book.ratings)}</span>
-                        <span class="isbn-text">ISBN: ${escapeHtml(book.isbn)}</span>
+                    <div onclick="viewBookDetails('${book.id}')" style="cursor: pointer;">
+                        <div class="book-title">${escapeHtml(book.title)}</div>
+                        <div class="book-author">by ${escapeHtml(book.authorName)}</div>
+                        <div class="book-meta">
+                            <span class="book-badge genre-badge">${formatFacetName(book.genre)}</span>
+                            <span class="book-badge rating-badge">${formatRating(book.ratings)}</span>
+                            <span class="isbn-text">ISBN: ${escapeHtml(book.isbn)}</span>
+                        </div>
+                    </div>
+                    <div class="book-actions">
+                        <button class="btn-delete" onclick="event.stopPropagation(); deleteBook('${book.id}', '${escapeJs(book.title)}')">
+                            🗑️ Delete
+                        </button>
                     </div>
                 </div>
             `).join('');
@@ -700,6 +919,144 @@
             const div = document.createElement('div');
             div.textContent = text;
             return div.innerHTML;
+        }
+
+        function escapeJs(text) {
+            if (!text) return '';
+            return text.replace(/\\/g, '\\\\')
+                       .replace(/'/g, "\\'")
+                       .replace(/"/g, '\\"')
+                       .replace(/\n/g, '\\n')
+                       .replace(/\r/g, '\\r');
+        }
+
+        async function viewBookDetails(bookId) {
+            const tenantId = getSelectedTenant();
+            
+            try {
+                const response = await fetch(`${API_BASE}/${bookId}`, {
+                    headers: {
+                        'X-Tenant-ID': tenantId
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to fetch book details');
+                }
+                
+                const result = await response.json();
+                const book = result.data;
+                
+                // Display book details in modal
+                showBookModal(book);
+                
+            } catch (error) {
+                console.error('Error fetching book details:', error);
+                showErrorModal('Failed to load book details. Please try again.');
+            }
+        }
+
+        function showBookModal(book) {
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = `
+                <div class="modal-row">
+                    <div class="modal-label">Book ID</div>
+                    <div class="modal-value">${escapeHtml(book.id)}</div>
+                </div>
+                <div class="modal-row">
+                    <div class="modal-label">Title</div>
+                    <div class="modal-value">${escapeHtml(book.title)}</div>
+                </div>
+                <div class="modal-row">
+                    <div class="modal-label">Author</div>
+                    <div class="modal-value">${escapeHtml(book.authorName)}</div>
+                </div>
+                <div class="modal-row">
+                    <div class="modal-label">ISBN</div>
+                    <div class="modal-value">${escapeHtml(book.isbn)}</div>
+                </div>
+                <div class="modal-row">
+                    <div class="modal-label">Genre</div>
+                    <div class="modal-value">${formatFacetName(book.genre)}</div>
+                </div>
+                <div class="modal-row">
+                    <div class="modal-label">Rating</div>
+                    <div class="modal-value">${formatRating(book.ratings)}</div>
+                </div>
+            `;
+            document.getElementById('bookModal').style.display = 'block';
+        }
+
+        function showErrorModal(message) {
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = `
+                <div style="color: #c33; padding: 20px; text-align: center;">
+                    <div style="font-size: 48px; margin-bottom: 10px;">⚠️</div>
+                    <div>${escapeHtml(message)}</div>
+                </div>
+            `;
+            document.getElementById('bookModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('bookModal').style.display = 'none';
+        }
+
+        // Close modal when clicking outside of it
+        window.onclick = function(event) {
+            const modal = document.getElementById('bookModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        async function deleteBook(bookId, bookTitle) {
+            // Confirm deletion
+            if (!confirm(`Are you sure you want to delete:\n\n"${bookTitle}"?\n\nThis action cannot be undone.`)) {
+                return;
+            }
+
+            const tenantId = getSelectedTenant();
+            const WRITE_API_BASE = `${window.location.protocol}//${window.location.hostname}:8082/v1/books`;
+            
+            try {
+                const response = await fetch(`${WRITE_API_BASE}/${bookId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-Tenant-ID': tenantId
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to delete book');
+                }
+                
+                const result = await response.json();
+                
+                // Show success message
+                showSuccessModal(`Book "${bookTitle}" has been deleted successfully!`);
+                
+                // Refresh search results after a short delay
+                setTimeout(() => {
+                    closeModal();
+                    performSearch();
+                }, 1500);
+                
+            } catch (error) {
+                console.error('Error deleting book:', error);
+                showErrorModal(`Failed to delete book: ${error.message}`);
+            }
+        }
+
+        function showSuccessModal(message) {
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = `
+                <div style="color: #27ae60; padding: 20px; text-align: center;">
+                    <div style="font-size: 48px; margin-bottom: 10px;">✅</div>
+                    <div style="font-size: 16px;">${escapeHtml(message)}</div>
+                </div>
+            `;
+            document.getElementById('bookModal').style.display = 'block';
         }
     </script>
 </body>
