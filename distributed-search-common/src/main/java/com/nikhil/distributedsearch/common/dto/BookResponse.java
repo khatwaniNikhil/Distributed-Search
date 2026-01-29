@@ -1,6 +1,8 @@
 package com.nikhil.distributedsearch.common.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.nikhil.distributedsearch.common.model.Book;
+import java.util.List;
 
 public class BookResponse {
     private String id;
@@ -9,6 +11,12 @@ public class BookResponse {
     private String isbn;
     private String genre;
     private String ratings;
+    
+    // Highlight fields - always include even if null for debugging
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    private List<String> highlightedTitle;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    private List<String> highlightedAuthor;
 
     public BookResponse() {
     }
@@ -73,5 +81,21 @@ public class BookResponse {
 
     public void setRatings(String ratings) {
         this.ratings = ratings;
+    }
+
+    public List<String> getHighlightedTitle() {
+        return highlightedTitle;
+    }
+
+    public void setHighlightedTitle(List<String> highlightedTitle) {
+        this.highlightedTitle = highlightedTitle;
+    }
+
+    public List<String> getHighlightedAuthor() {
+        return highlightedAuthor;
+    }
+
+    public void setHighlightedAuthor(List<String> highlightedAuthor) {
+        this.highlightedAuthor = highlightedAuthor;
     }
 }

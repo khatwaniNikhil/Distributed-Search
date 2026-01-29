@@ -497,6 +497,20 @@
         .modal-button:hover {
             background: #2980b9;
         }
+
+        /* Highlight styling for search results */
+        mark {
+            background-color: #fff59d;
+            color: #000;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+
+        mark:hover {
+            background-color: #ffeb3b;
+        }
     </style>
 </head>
 <body>
@@ -866,24 +880,36 @@
                 resultsCount.textContent = `Showing all ${books.length} book${books.length !== 1 ? 's' : ''}`;
             }
             
-            resultsDiv.innerHTML = books.map(book => `
-                <div class="book-item">
-                    <div onclick="viewBookDetails('${book.id}')" style="cursor: pointer;">
-                        <div class="book-title">${escapeHtml(book.title)}</div>
-                        <div class="book-author">by ${escapeHtml(book.authorName)}</div>
-                        <div class="book-meta">
-                            <span class="book-badge genre-badge">${formatFacetName(book.genre)}</span>
-                            <span class="book-badge rating-badge">${formatRating(book.ratings)}</span>
-                            <span class="isbn-text">ISBN: ${escapeHtml(book.isbn)}</span>
+            resultsDiv.innerHTML = books.map(book => {
+                // Use highlighted title if available, otherwise use regular title
+                const displayTitle = book.highlightedTitle && book.highlightedTitle.length > 0 
+                    ? book.highlightedTitle[0] 
+                    : escapeHtml(book.title);
+                
+                // Use highlighted author if available, otherwise use regular author
+                const displayAuthor = book.highlightedAuthor && book.highlightedAuthor.length > 0 
+                    ? book.highlightedAuthor[0] 
+                    : escapeHtml(book.authorName);
+                
+                return `
+                    <div class="book-item">
+                        <div onclick="viewBookDetails('${book.id}')" style="cursor: pointer;">
+                            <div class="book-title">${displayTitle}</div>
+                            <div class="book-author">by ${displayAuthor}</div>
+                            <div class="book-meta">
+                                <span class="book-badge genre-badge">${formatFacetName(book.genre)}</span>
+                                <span class="book-badge rating-badge">${formatRating(book.ratings)}</span>
+                                <span class="isbn-text">ISBN: ${escapeHtml(book.isbn)}</span>
+                            </div>
+                        </div>
+                        <div class="book-actions">
+                            <button class="btn-delete" onclick="event.stopPropagation(); deleteBook('${book.id}', '${escapeJs(book.title)}')">
+                                🗑️ Delete
+                            </button>
                         </div>
                     </div>
-                    <div class="book-actions">
-                        <button class="btn-delete" onclick="event.stopPropagation(); deleteBook('${book.id}', '${escapeJs(book.title)}')">
-                            🗑️ Delete
-                        </button>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         function clearSearch() {

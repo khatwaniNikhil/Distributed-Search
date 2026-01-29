@@ -63,22 +63,52 @@ public class BookQueryController {
     public ResponseEntity<ApiResponse<BookSearchResponse>> searchBooks(
             @RequestParam("q") String q,
             @RequestParam(value = "genres", required = false) List<String> genres,
-            @RequestParam(value = "ratings", required = false) List<String> ratings) {
+            @RequestParam(value = "ratings", required = false) List<String> ratings) throws IOException {
         log.debug("Search request with query: {}, genres: {}, ratings: {}", q, genres, ratings);
         
-        List<Book> books = bookQueryService.searchBooks(q, 
+        SearchResponse<Book> searchResponse = bookQueryService.searchBooksWithHighlights(q, 
                 genres != null ? genres : new ArrayList<>(), 
                 ratings != null ? ratings : new ArrayList<>());
         
-        List<BookResponse> bookResponses = books.stream()
-                .map(BookResponse::fromBook)
+        List<Hit<Book>> hits = searchResponse.hits().hits();
+        
+        List<BookResponse> bookResponses = hits.stream()
+                .map(hit -> {
+                    BookResponse bookResponse = BookResponse.fromBook(hit.source());
+                    
+                    // Debug logging
+                    log.debug("Processing hit for book: {}, highlight present: {}", 
+                              hit.source().getTitle(), hit.highlight() != null);
+                    if (hit.highlight() != null) {
+                        log.debug("Highlight keys: {}", hit.highlight().keySet());
+                    }
+                    
+                    // Extract highlights if available
+                    if (hit.highlight() != null && !hit.highlight().isEmpty()) {
+                        Map<String, List<String>> highlights = hit.highlight();
+                        
+                        // Set highlighted title
+                        if (highlights.containsKey("title")) {
+                            bookResponse.setHighlightedTitle(highlights.get("title"));
+                            log.debug("Set highlighted title: {}", highlights.get("title"));
+                        }
+                        
+                        // Set highlighted author
+                        if (highlights.containsKey("authorName")) {
+                            bookResponse.setHighlightedAuthor(highlights.get("authorName"));
+                            log.debug("Set highlighted author: {}", highlights.get("authorName"));
+                        }
+                    }
+                    
+                    return bookResponse;
+                })
                 .collect(Collectors.toList());
         
-        BookSearchResponse searchResponse = new BookSearchResponse(bookResponses, q);
+        BookSearchResponse bookSearchResponse = new BookSearchResponse(bookResponses, q);
         
         ApiResponse<BookSearchResponse> response = ApiResponse.success(
             String.format("Found %d books matching query", bookResponses.size()),
-            searchResponse
+            bookSearchResponse
         );
         response.setCorrelationId(MDC.get("correlationId"));
         

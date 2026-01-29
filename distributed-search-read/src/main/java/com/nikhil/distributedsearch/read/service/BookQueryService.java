@@ -19,19 +19,9 @@ public interface BookQueryService extends BookIsbnCheckService {
     Optional<Book> getById(String id) throws IOException;
 
     /**
-     * Search books by query string.
+     * Search books by query string with filters - returns full SearchResponse with highlights.
      */
-    List<Book> searchBooks(String query);
-
-    /**
-     * Search books by query string with filters.
-     */
-    List<Book> searchBooks(String query, List<String> genres, List<String> ratings);
-
-    /**
-     * Fuzzy search books by approximate title.
-     */
-    SearchResponse<Book> fuzzySearch(String queryText) throws IOException;
+    SearchResponse<Book> searchBooksWithHighlights(String query, List<String> genres, List<String> ratings) throws IOException;
 
     /**
      * Fuzzy search books by approximate title with filters.
